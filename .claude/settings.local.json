@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(npm *)",
+      "PowerShell(Remove-Item *)",
+      "PowerShell(Get-ChildItem -Recurse C:\\\\dev\\\\temp\\\\meus-top-audios\\\\src | Select-Object -ExpandProperty FullName | ForEach-Object { $_.Replace\\('C:\\\\dev\\\\temp\\\\meus-top-audios\\\\', ''\\) })"
+    ]
+  }
+}

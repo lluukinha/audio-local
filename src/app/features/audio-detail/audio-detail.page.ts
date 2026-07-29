@@ -1,0 +1,147 @@
+import { Component, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  IonBackButton,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonIcon,
+  IonSpinner,
+  IonTitle,
+  IonToolbar,
+  ViewWillEnter,
+  ViewWillLeave,
+} from '@ionic/angular/standalone';
+
+import { mensagemDeErro } from '../../core/errors/audio-error';
+import { MENSAGENS } from '../../core/i18n/mensagens';
+import { AudioItem } from '../../core/models/audio-item.model';
+import { AudioExportService } from '../../core/services/audio-export.service';
+import { AudioPlayerService } from '../../core/services/audio-player.service';
+import { AudioRepositoryService } from '../../core/services/audio-repository.service';
+import { AudioShareService } from '../../core/services/audio-share.service';
+import { FeedbackService } from '../../core/services/feedback.service';
+import { AudioDatePipe } from '../../shared/pipes/audio-date.pipe';
+import { DuracaoPipe } from '../../shared/pipes/duration.pipe';
+import { TamanhoArquivoPipe } from '../../shared/pipes/file-size.pipe';
+import { origemLabel } from '../../shared/utils/source-label';
+
+@Component({
+  selector: 'app-audio-detail',
+  templateUrl: './audio-detail.page.html',
+  styleUrls: ['./audio-detail.page.scss'],
+  imports: [
+    IonBackButton,
+    IonButton,
+    IonButtons,
+    IonContent,
+    IonHeader,
+    IonIcon,
+    IonSpinner,
+    IonTitle,
+    IonToolbar,
+    AudioDatePipe,
+    DuracaoPipe,
+    TamanhoArquivoPipe,
+  ],
+})
+export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
+  private readonly repository = inject(AudioRepositoryService);
+  private readonly player = inject(AudioPlayerService);
+  private readonly shareService = inject(AudioShareService);
+  private readonly exportService = inject(AudioExportService);
+  private readonly feedback = inject(FeedbackService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  readonly msg = MENSAGENS;
+  readonly origemLabel = origemLabel;
+
+  readonly item = signal<AudioItem | null>(null);
+  readonly carregando = signal(true);
+  readonly naoEncontrado = signal(false);
+  readonly exportando = signal(false);
+
+  ionViewWillEnter(): void {
+    void this.carregar();
+  }
+
+  ionViewWillLeave(): void {
+    this.player.stop();
+  }
+
+  estaReproduzindo(): boolean {
+    const item = this.item();
+    return item !== null && this.player.isPlaying(item.id);
+  }
+
+  voltarParaLista(): void {
+    void this.router.navigateByUrl('/audios');
+  }
+
+  async reproduzir(): Promise<void> {
+    const item = this.item();
+    if (!item) {
+      return;
+    }
+    try {
+      await this.player.toggle({
+        key: item.id,
+        relativePath: item.relativePath,
+        directory: 'data',
+        mimeType: item.mimeType,
+      });
+    } catch (error) {
+      await this.feedback.error(mensagemDeErro(error, 'PLAYBACK_FAILED'));
+    }
+  }
+
+  async compartilhar(): Promise<void> {
+    const item = this.item();
+    if (!item) {
+      return;
+    }
+    try {
+      await this.shareService.share(item);
+    } catch (error) {
+      await this.feedback.error(mensagemDeErro(error, 'SHARE_FAILED'));
+    }
+  }
+
+  async salvarCopia(): Promise<void> {
+    const item = this.item();
+    if (!item || this.exportando()) {
+      return;
+    }
+    this.exportando.set(true);
+    try {
+      const resultado = await this.exportService.saveCopy(item);
+      if (resultado === 'saved') {
+        await this.feedback.success(MENSAGENS.copiaSalva);
+      }
+    } catch (error) {
+      await this.feedback.error(mensagemDeErro(error, 'EXPORT_FAILED'));
+    } finally {
+      this.exportando.set(false);
+    }
+  }
+
+  private async carregar(): Promise<void> {
+    this.carregando.set(true);
+    this.naoEncontrado.set(false);
+    const id = this.route.snapshot.paramMap.get('id') ?? '';
+    try {
+      const encontrado = await this.repository.findById(id);
+      if (encontrado) {
+        this.item.set(encontrado);
+      } else {
+        this.naoEncontrado.set(true);
+      }
+    } catch {
+      this.naoEncontrado.set(true);
+    } finally {
+      this.carregando.set(false);
+    }
+  }
+}

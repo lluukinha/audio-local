@@ -1,0 +1,103 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ msg.meusAudios }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (erroCarregamento()) {
+    <ion-card class="cartao-erro" role="alert">
+      <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+      <p>{{ msg.dadosLocaisFalharam }}</p>
+    </ion-card>
+  }
+
+  <ion-button
+    class="botao-grande botao-adicionar"
+    expand="block"
+    (click)="adicionar()"
+    data-testid="botao-adicionar"
+  >
+    <ion-icon slot="start" name="add-outline" aria-hidden="true"></ion-icon>
+    {{ msg.adicionarAudio }}
+  </ion-button>
+
+  @if (carregando()) {
+    <div class="estado-carregando">
+      <ion-spinner aria-hidden="true"></ion-spinner>
+      <p>Carregando…</p>
+    </div>
+  } @else if (itens().length === 0) {
+    <div class="estado-vazio" data-testid="estado-vazio">
+      <ion-icon name="musical-notes-outline" aria-hidden="true"></ion-icon>
+      <h2>{{ msg.nenhumAudioSalvo }}</h2>
+      <p>{{ msg.nenhumAudioSalvoDetalhe }}</p>
+      <ion-button class="botao-grande" expand="block" (click)="adicionar()" data-testid="botao-primeiro-audio">
+        <ion-icon slot="start" name="add-outline" aria-hidden="true"></ion-icon>
+        {{ msg.adicionarPrimeiroAudio }}
+      </ion-button>
+    </div>
+  } @else {
+    <div role="list" aria-label="Lista de áudios">
+      @for (item of itens(); track item.id) {
+        <ion-card
+          role="listitem"
+          class="cartao-audio"
+          [class.reproduzindo]="estaAtivo(item)"
+          button="true"
+          (click)="abrirDetalhes(item)"
+          data-testid="item-audio"
+          [attr.aria-label]="'Abrir detalhes de ' + item.name"
+        >
+          <div class="cartao-cabecalho">
+            <h2 class="nome-audio">{{ item.name }}</h2>
+            @if (estaAtivo(item)) {
+              <ion-badge color="primary">Reproduzindo</ion-badge>
+            }
+          </div>
+          <p class="meta-audio">
+            <span>{{ item.addedAt | audioDate }}</span>
+            @if (item.durationMs !== undefined) {
+              <span aria-hidden="true"> · </span>
+              <span>{{ item.durationMs | duracao }}</span>
+            }
+          </p>
+          <div class="acoes-audio">
+            <ion-button
+              fill="outline"
+              (click)="reproduzir(item, $event)"
+              [attr.aria-label]="(estaReproduzindo(item) ? msg.pausar : msg.reproduzir) + ' ' + item.name"
+              data-testid="botao-reproduzir"
+            >
+              <ion-icon slot="start" [name]="estaReproduzindo(item) ? 'pause-outline' : 'play-outline'" aria-hidden="true"></ion-icon>
+              {{ estaReproduzindo(item) ? msg.pausar : msg.reproduzir }}
+            </ion-button>
+            <ion-button
+              fill="outline"
+              (click)="compartilhar(item, $event)"
+              [attr.aria-label]="msg.compartilhar + ' ' + item.name"
+              data-testid="botao-compartilhar"
+            >
+              <ion-icon slot="start" name="share-outline" aria-hidden="true"></ion-icon>
+              {{ msg.compartilhar }}
+            </ion-button>
+            <ion-button
+              fill="outline"
+              (click)="salvarCopia(item, $event)"
+              [disabled]="exportandoId() === item.id"
+              [attr.aria-label]="msg.salvarCopia + ' de ' + item.name"
+              data-testid="botao-salvar-copia"
+            >
+              @if (exportandoId() === item.id) {
+                <ion-spinner slot="start" name="dots" aria-hidden="true"></ion-spinner>
+              } @else {
+                <ion-icon slot="start" name="download-outline" aria-hidden="true"></ion-icon>
+              }
+              {{ msg.salvarCopia }}
+            </ion-button>
+          </div>
+        </ion-card>
+      }
+    </div>
+  }
+</ion-content>

@@ -1,0 +1,111 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/audios" [text]="msg.voltar" data-testid="botao-voltar"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ msg.adicionarAudio }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <form (submit)="$event.preventDefault(); salvar()">
+    <ion-input
+      label="{{ msg.nomeDoAudio }}"
+      labelPlacement="stacked"
+      fill="outline"
+      [value]="nome()"
+      (ionInput)="onNomeInput($event)"
+      (ionBlur)="onNomeBlur()"
+      [maxlength]="100"
+      [counter]="true"
+      [errorText]="erroNome()"
+      [class.ion-invalid]="nomeTocado() && !validacaoNome().valid"
+      [class.ion-touched]="nomeTocado()"
+      placeholder="Ex.: Recado da vovó"
+      data-testid="campo-nome"
+      inputmode="text"
+      autocapitalize="sentences"
+    ></ion-input>
+
+    <div class="botoes-origem">
+      <ion-button
+        class="botao-grande"
+        expand="block"
+        fill="outline"
+        (click)="gravar()"
+        [disabled]="salvando()"
+        data-testid="botao-gravar"
+      >
+        <ion-icon slot="start" name="mic-outline" aria-hidden="true"></ion-icon>
+        {{ msg.gravarAudio }}
+      </ion-button>
+      <ion-button
+        class="botao-grande"
+        expand="block"
+        fill="outline"
+        (click)="selecionarArquivo()"
+        [disabled]="salvando()"
+        data-testid="botao-selecionar"
+      >
+        <ion-icon slot="start" name="folder-open-outline" aria-hidden="true"></ion-icon>
+        {{ msg.selecionarArquivo }}
+      </ion-button>
+    </div>
+
+    @if (anexo(); as arquivo) {
+      <ion-card class="cartao-anexo" data-testid="cartao-anexo">
+        <h2>Arquivo anexado</h2>
+        <p class="nome-arquivo">{{ arquivo.originalFileName }}</p>
+        <p class="meta-arquivo">
+          <span>{{ origemLabel(arquivo.source) }}</span>
+          <br />
+          @if (arquivo.durationMs !== null) {
+            <span>Duração: {{ arquivo.durationMs | duracao }}</span>
+            <br />
+          }
+          <span>Tamanho: {{ arquivo.sizeBytes | tamanhoArquivo }}</span>
+        </p>
+        <div class="acoes-anexo">
+          <ion-button fill="outline" (click)="alternarPrevia()" data-testid="botao-previa">
+            <ion-icon
+              slot="start"
+              [name]="previaAtiva() ? 'pause-outline' : 'play-outline'"
+              aria-hidden="true"
+            ></ion-icon>
+            {{ previaAtiva() ? msg.pausar : msg.reproduzir }}
+          </ion-button>
+          <ion-button
+            fill="outline"
+            color="danger"
+            (click)="removerArquivo()"
+            [disabled]="salvando()"
+            data-testid="botao-remover"
+          >
+            <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
+            {{ msg.removerArquivo }}
+          </ion-button>
+        </div>
+      </ion-card>
+    } @else {
+      <p class="sem-anexo" data-testid="sem-anexo">
+        Nenhum arquivo anexado. Grave um áudio ou selecione um arquivo do dispositivo.
+      </p>
+    }
+
+    <ion-button
+      class="botao-grande botao-salvar"
+      expand="block"
+      type="submit"
+      [disabled]="!podeSalvar()"
+      data-testid="botao-salvar"
+    >
+      @if (salvando()) {
+        <ion-spinner slot="start" name="crescent" aria-hidden="true"></ion-spinner>
+        Salvando…
+      } @else {
+        <ion-icon slot="start" name="checkmark-outline" aria-hidden="true"></ion-icon>
+        {{ msg.salvarAudio }}
+      }
+    </ion-button>
+  </form>
+</ion-content>

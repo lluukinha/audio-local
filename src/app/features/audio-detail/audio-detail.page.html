@@ -1,0 +1,91 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/audios" [text]="msg.voltar" data-testid="botao-voltar"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Detalhes do áudio</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (carregando()) {
+    <div class="estado-carregando">
+      <ion-spinner aria-hidden="true"></ion-spinner>
+      <p>Carregando…</p>
+    </div>
+  } @else if (naoEncontrado()) {
+    <div class="estado-nao-encontrado" role="alert" data-testid="nao-encontrado">
+      <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+      <h2>{{ msg.audioNaoEncontrado }}</h2>
+      <ion-button class="botao-grande" expand="block" (click)="voltarParaLista()" data-testid="botao-voltar-lista">
+        <ion-icon slot="start" name="arrow-back-outline" aria-hidden="true"></ion-icon>
+        {{ msg.voltarParaLista }}
+      </ion-button>
+    </div>
+  } @else if (item(); as audio) {
+    <h1 class="nome-audio" data-testid="nome-audio">{{ audio.name }}</h1>
+
+    <dl class="detalhes">
+      <div class="linha">
+        <dt>Data de adição</dt>
+        <dd>{{ audio.addedAt | audioDate }}</dd>
+      </div>
+      @if (audio.originalFileName.length > 0) {
+        <div class="linha">
+          <dt>Nome original do arquivo</dt>
+          <dd>{{ audio.originalFileName }}</dd>
+        </div>
+      }
+      @if (audio.durationMs !== undefined) {
+        <div class="linha">
+          <dt>Duração</dt>
+          <dd>{{ audio.durationMs | duracao }}</dd>
+        </div>
+      }
+      <div class="linha">
+        <dt>Tamanho</dt>
+        <dd>{{ audio.sizeBytes | tamanhoArquivo }}</dd>
+      </div>
+      <div class="linha">
+        <dt>Origem</dt>
+        <dd>{{ origemLabel(audio.source) }}</dd>
+      </div>
+    </dl>
+
+    <div class="acoes">
+      <ion-button class="botao-grande" expand="block" (click)="reproduzir()" data-testid="botao-reproduzir">
+        <ion-icon
+          slot="start"
+          [name]="estaReproduzindo() ? 'pause-outline' : 'play-outline'"
+          aria-hidden="true"
+        ></ion-icon>
+        {{ estaReproduzindo() ? msg.pausar : msg.reproduzir }}
+      </ion-button>
+      <ion-button
+        class="botao-grande"
+        expand="block"
+        fill="outline"
+        (click)="compartilhar()"
+        data-testid="botao-compartilhar"
+      >
+        <ion-icon slot="start" name="share-outline" aria-hidden="true"></ion-icon>
+        {{ msg.compartilhar }}
+      </ion-button>
+      <ion-button
+        class="botao-grande"
+        expand="block"
+        fill="outline"
+        (click)="salvarCopia()"
+        [disabled]="exportando()"
+        data-testid="botao-salvar-copia"
+      >
+        @if (exportando()) {
+          <ion-spinner slot="start" name="dots" aria-hidden="true"></ion-spinner>
+        } @else {
+          <ion-icon slot="start" name="download-outline" aria-hidden="true"></ion-icon>
+        }
+        {{ msg.salvarCopia }}
+      </ion-button>
+    </div>
+  }
+</ion-content>

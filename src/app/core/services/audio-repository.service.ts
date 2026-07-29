@@ -1,0 +1,357 @@
+import { computed, inject, Injectable, Signal, signal } from '@angular/core';
+
+import { AudioError } from '../errors/audio-error';
+import { AttachedAudio, AudioItem } from '../models/audio-item.model';
+import {
+  AUDIO_LIBRARY_SCHEMA_VERSION,
+  AudioLibraryIndex,
+  createEmptyIndex,
+  parseAudioLibraryIndex,
+  sortByAddedAtDesc,
+} from '../models/audio-library-index.model';
+import { isSafeRelativePath } from '../../shared/utils/file-name.utils';
+import { createUuid } from '../../shared/utils/uuid.util';
+import { validateAudioName } from '../../shared/utils/name-validation';
+import { FilesystemService } from './filesystem.service';
+
+export const INDEX_PATH = 'audio-library/index.json';
+export const BACKUP_PATH = 'audio-library/index.backup.json';
+export const INDEX_TMP_PATH = 'audio-library/index.tmp.json';
+export const CORRUPTED_INDEX_PATH = 'audio-library/index.corrupted.json';
+export const ERROR_LOG_PATH = 'audio-library/error.log';
+export const FILES_DIR = 'audio-library/files';
+export const CACHE_INCOMING_DIR = 'incoming';
+export const CACHE_RECORDINGS_DIR = 'recordings';
+
+const EXTENSAO_SEGURA = /^[a-z0-9]{1,8}$/i;
+const MARGEM_ESPACO_BYTES = 1024 * 1024;
+
+export interface ReconciliationReport {
+  /** IDs de registros cujo arquivo físico não foi encontrado. */
+  missingFiles: string[];
+  /** Nomes de arquivos órfãos, sem registro no índice. */
+  orphanFiles: string[];
+}
+
+/**
+ * Fonte única dos metadados da biblioteca. Responsável por inicializar os
+ * diretórios, ler/validar o index.json (com recuperação por backup), executar
+ * o salvamento transacional com rollback e limpar arquivos temporários.
+ */
+@Injectable({ providedIn: 'root' })
+export class AudioRepositoryService {
+  private readonly fs = inject(FilesystemService);
+
+  private readonly itemsSignal = signal<AudioItem[]>([]);
+  private readonly loadErrorSignal = signal(false);
+  private readonly reconciliationSignal = signal<ReconciliationReport>({
+    missingFiles: [],
+    orphanFiles: [],
+  });
+
+  /** Itens ordenados por data de adição, do mais recente para o mais antigo. */
+  readonly items: Signal<AudioItem[]> = computed(() => sortByAddedAtDesc(this.itemsSignal()));
+  readonly loadError = this.loadErrorSignal.asReadonly();
+  readonly reconciliation = this.reconciliationSignal.asReadonly();
+
+  private initPromise: Promise<void> | null = null;
+  private savingInProgress = false;
+
+  init(): Promise<void> {
+    if (!this.initPromise) {
+      this.initPromise = this.doInit();
+    }
+    return this.initPromise;
+  }
+
+  async listItems(): Promise<AudioItem[]> {
+    await this.init();
+    return this.items();
+  }
+
+  getById(id: string): AudioItem | undefined {
+    return this.itemsSignal().find((item) => item.id === id);
+  }
+
+  async findById(id: string): Promise<AudioItem | undefined> {
+    await this.init();
+    return this.getById(id);
+  }
+
+  async fileExists(item: AudioItem): Promise<boolean> {
+    return this.fs.exists(item.relativePath, 'data');
+  }
+
+  async getFileUri(item: AudioItem): Promise<string> {
+    return this.fs.getUri(item.relativePath, 'data');
+  }
+
+  async deleteTempFile(tempRelativePath: string): Promise<void> {
+    if (isSafeRelativePath(tempRelativePath)) {
+      await this.fs.deleteFileIfExists(tempRelativePath, 'cache');
+    }
+  }
+
+  /**
+   * Salvamento transacional: copia o temporário para um arquivo de preparação,
+   * valida a cópia, move para o destino definitivo, grava um índice temporário
+   * validado, preserva o backup e substitui o index.json. Em caso de falha,
+   * remove tudo o que foi criado e relança um erro de domínio.
+   */
+  async saveAudio(input: { name: string; attached: AttachedAudio }): Promise<AudioItem> {
+    await this.init();
+    if (this.savingInProgress) {
+      throw new AudioError('SAVE_FAILED', 'Salvamento já em andamento');
+    }
+    this.savingInProgress = true;
+    try {
+      return await this.saveAudioTransaction(input);
+    } finally {
+      this.savingInProgress = false;
+    }
+  }
+
+  /** Remove temporários abandonados de cache/incoming e cache/recordings. */
+  async cleanupTempFiles(excludeRelativePaths: readonly string[] = []): Promise<void> {
+    const excluded = new Set(excludeRelativePaths);
+    for (const dir of [CACHE_INCOMING_DIR, CACHE_RECORDINGS_DIR]) {
+      let names: string[];
+      try {
+        names = await this.fs.listFiles(dir, 'cache');
+      } catch {
+        continue;
+      }
+      for (const name of names) {
+        const relativePath = `${dir}/${name}`;
+        if (!excluded.has(relativePath)) {
+          await this.fs.deleteFileIfExists(relativePath, 'cache');
+        }
+      }
+    }
+  }
+
+  private async doInit(): Promise<void> {
+    await this.fs.mkdir(FILES_DIR, 'data');
+    await this.fs.mkdir(CACHE_INCOMING_DIR, 'cache');
+    await this.fs.mkdir(CACHE_RECORDINGS_DIR, 'cache');
+    const index = await this.loadIndexWithRecovery();
+    this.itemsSignal.set(index.items);
+    await this.reconcile(index);
+  }
+
+  private async loadIndexWithRecovery(): Promise<AudioLibraryIndex> {
+    const main = await this.tryReadIndex(INDEX_PATH);
+    if (main) {
+      return main;
+    }
+
+    const mainExists = await this.fs.exists(INDEX_PATH, 'data');
+    const backup = await this.tryReadIndex(BACKUP_PATH);
+
+    if (!mainExists) {
+      if (backup) {
+        // index.json sumiu, mas há backup válido: restaura.
+        await this.fs.writeTextFile(INDEX_PATH, 'data', JSON.stringify(backup));
+        return backup;
+      }
+      // Primeira execução.
+      return createEmptyIndex();
+    }
+
+    if (backup) {
+      // index.json corrompido: preserva o corrompido e restaura o backup.
+      await this.preserveCorruptedIndex();
+      await this.fs.writeTextFile(INDEX_PATH, 'data', JSON.stringify(backup));
+      await this.logLocalError('index.json inválido; recuperado por index.backup.json');
+      return backup;
+    }
+
+    // Ambos inválidos: não apaga nenhum áudio; preserva o índice corrompido.
+    await this.preserveCorruptedIndex();
+    await this.logLocalError('index.json e index.backup.json inválidos; áudios preservados');
+    this.loadErrorSignal.set(true);
+    return createEmptyIndex();
+  }
+
+  private async tryReadIndex(path: string): Promise<AudioLibraryIndex | null> {
+    try {
+      const raw = await this.fs.readTextFile(path, 'data');
+      return parseAudioLibraryIndex(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  private async preserveCorruptedIndex(): Promise<void> {
+    try {
+      await this.fs.deleteFileIfExists(CORRUPTED_INDEX_PATH, 'data');
+      await this.fs.rename(INDEX_PATH, 'data', CORRUPTED_INDEX_PATH, 'data');
+    } catch {
+      // Se não for possível preservar, o arquivo permanece onde está.
+    }
+  }
+
+  private async logLocalError(message: string): Promise<void> {
+    console.error(`[AudioLocal] ${message}`);
+    try {
+      let existing = '';
+      try {
+        existing = await this.fs.readTextFile(ERROR_LOG_PATH, 'data');
+      } catch {
+        existing = '';
+      }
+      const line = `${new Date().toISOString()} ${message}\n`;
+      await this.fs.writeTextFile(ERROR_LOG_PATH, 'data', `${existing}${line}`.slice(-20_000));
+    } catch {
+      // Log local é melhor esforço; nunca derruba o app.
+    }
+  }
+
+  /** Identifica registros sem arquivo e arquivos órfãos. Não apaga nada. */
+  private async reconcile(index: AudioLibraryIndex): Promise<void> {
+    const missingFiles: string[] = [];
+    for (const item of index.items) {
+      const ok = await this.fs.exists(item.relativePath, 'data');
+      if (!ok) {
+        missingFiles.push(item.id);
+      }
+    }
+    let orphanFiles: string[] = [];
+    try {
+      const known = new Set(index.items.map((item) => item.storedFileName));
+      const names = await this.fs.listFiles(FILES_DIR, 'data');
+      orphanFiles = names.filter((name) => !known.has(name) && !name.startsWith('.tmp-'));
+    } catch {
+      orphanFiles = [];
+    }
+    if (missingFiles.length > 0 || orphanFiles.length > 0) {
+      console.warn('[AudioLocal] Reconciliação:', { missingFiles, orphanFiles });
+    }
+    this.reconciliationSignal.set({ missingFiles, orphanFiles });
+  }
+
+  private async saveAudioTransaction(input: {
+    name: string;
+    attached: AttachedAudio;
+  }): Promise<AudioItem> {
+    const validation = validateAudioName(input.name);
+    if (!validation.valid) {
+      throw new AudioError(validation.error === 'muito-longo' ? 'NAME_TOO_LONG' : 'NAME_REQUIRED');
+    }
+    const attached = input.attached;
+    if (!isSafeRelativePath(attached.tempRelativePath) || !EXTENSAO_SEGURA.test(attached.extension)) {
+      throw new AudioError('INVALID_AUDIO');
+    }
+
+    let tempSize: number;
+    try {
+      tempSize = await this.fs.statSize(attached.tempRelativePath, 'cache');
+    } catch (error) {
+      throw new AudioError('FILE_NOT_FOUND', error);
+    }
+    if (tempSize <= 0) {
+      throw new AudioError('READ_FAILED');
+    }
+
+    try {
+      const freeBytes = await this.fs.getFreeDiskSpace();
+      if (freeBytes < tempSize + MARGEM_ESPACO_BYTES) {
+        throw new AudioError('NO_SPACE');
+      }
+    } catch (error) {
+      if (error instanceof AudioError) {
+        throw error;
+      }
+      // Consulta de espaço indisponível: segue e trata falha de escrita adiante.
+    }
+
+    const id = createUuid();
+    const extension = attached.extension.toLowerCase();
+    const storedFileName = `${id}.${extension}`;
+    const stagingPath = `${FILES_DIR}/.tmp-${storedFileName}`;
+    const finalPath = `${FILES_DIR}/${storedFileName}`;
+
+    let stagingCreated = false;
+    let finalCreated = false;
+    let tmpIndexCreated = false;
+
+    try {
+      await this.fs.copy(attached.tempRelativePath, 'cache', stagingPath, 'data');
+      stagingCreated = true;
+      const stagedSize = await this.fs.statSize(stagingPath, 'data');
+      if (stagedSize !== tempSize) {
+        throw new AudioError('SAVE_FAILED', 'Cópia incompleta');
+      }
+
+      await this.fs.rename(stagingPath, 'data', finalPath, 'data');
+      stagingCreated = false;
+      finalCreated = true;
+
+      const item: AudioItem = {
+        id,
+        name: validation.value,
+        originalFileName: attached.originalFileName,
+        storedFileName,
+        relativePath: finalPath,
+        mimeType: attached.mimeType,
+        extension,
+        sizeBytes: stagedSize,
+        addedAt: new Date().toISOString(),
+        source: attached.source,
+      };
+      if (attached.durationMs !== null && Number.isFinite(attached.durationMs)) {
+        item.durationMs = Math.round(attached.durationMs);
+      }
+
+      const newIndex: AudioLibraryIndex = {
+        schemaVersion: AUDIO_LIBRARY_SCHEMA_VERSION,
+        items: [...this.itemsSignal(), item],
+      };
+
+      await this.fs.writeTextFile(INDEX_TMP_PATH, 'data', JSON.stringify(newIndex));
+      tmpIndexCreated = true;
+      const verification = parseAudioLibraryIndex(await this.fs.readTextFile(INDEX_TMP_PATH, 'data'));
+      if (!verification) {
+        throw new AudioError('SAVE_FAILED', 'Índice temporário inválido');
+      }
+
+      const currentIndex: AudioLibraryIndex = {
+        schemaVersion: AUDIO_LIBRARY_SCHEMA_VERSION,
+        items: this.itemsSignal(),
+      };
+      await this.fs.writeTextFile(BACKUP_PATH, 'data', JSON.stringify(currentIndex));
+
+      await this.fs.deleteFileIfExists(INDEX_PATH, 'data');
+      await this.fs.rename(INDEX_TMP_PATH, 'data', INDEX_PATH, 'data');
+      tmpIndexCreated = false;
+
+      this.itemsSignal.set(newIndex.items);
+      await this.fs.deleteFileIfExists(attached.tempRelativePath, 'cache');
+      return item;
+    } catch (error) {
+      if (stagingCreated) {
+        await this.fs.deleteFileIfExists(stagingPath, 'data');
+      }
+      if (finalCreated) {
+        await this.fs.deleteFileIfExists(finalPath, 'data');
+      }
+      if (tmpIndexCreated) {
+        await this.fs.deleteFileIfExists(INDEX_TMP_PATH, 'data');
+      }
+      if (error instanceof AudioError) {
+        throw error;
+      }
+      throw new AudioError(this.isNoSpaceError(error) ? 'NO_SPACE' : 'SAVE_FAILED', error);
+    }
+  }
+
+  private isNoSpaceError(error: unknown): boolean {
+    const message = (error instanceof Error ? error.message : String(error)).toLowerCase();
+    return (
+      message.includes('enospc') ||
+      message.includes('no space') ||
+      message.includes('quota') ||
+      message.includes('espaço')
+    );
+  }
+}

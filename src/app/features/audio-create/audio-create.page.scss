@@ -1,0 +1,66 @@
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.botoes-origem {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+.sem-anexo {
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+  color: var(--ion-color-medium);
+  border: 1px dashed var(--ion-color-medium);
+  border-radius: 12px;
+}
+
+.cartao-anexo {
+  margin: 0;
+  padding: 16px;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ion-color-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .nome-arquivo {
+    margin: 0 0 8px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .meta-arquivo {
+    margin: 0 0 12px;
+    color: var(--ion-color-medium);
+    line-height: 1.6;
+  }
+
+  .acoes-anexo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    ion-button {
+      flex: 1 1 auto;
+      margin: 0;
+    }
+  }
+}
+
+.botao-salvar {
+  margin-top: 8px;
+}

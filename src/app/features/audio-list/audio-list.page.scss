@@ -1,0 +1,93 @@
+.botao-adicionar {
+  margin-bottom: 16px;
+}
+
+.cartao-erro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-left: 4px solid var(--ion-color-danger);
+
+  ion-icon {
+    font-size: 28px;
+    color: var(--ion-color-danger);
+    flex-shrink: 0;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.estado-carregando,
+.estado-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 48px 16px;
+
+  ion-icon {
+    font-size: 64px;
+    color: var(--ion-color-medium);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ion-color-medium);
+  }
+
+  ion-button {
+    align-self: stretch;
+    margin-top: 12px;
+  }
+}
+
+.cartao-audio {
+  margin: 0 0 16px;
+  padding: 16px;
+
+  &.reproduzindo {
+    border-left: 4px solid var(--ion-color-primary);
+  }
+
+  .cartao-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .nome-audio {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .meta-audio {
+    margin: 6px 0 12px;
+    color: var(--ion-color-medium);
+  }
+
+  .acoes-audio {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    ion-button {
+      flex: 1 1 auto;
+      margin: 0;
+    }
+  }
+}

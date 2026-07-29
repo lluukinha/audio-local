@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Caminhos expostos pelo FileProvider: apenas a pasta de áudios salvos.
+     Nunca expor todo o diretório interno do aplicativo. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="audiolocal_audios" path="audio-library/files/" />
+</paths>

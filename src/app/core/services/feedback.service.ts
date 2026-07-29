@@ -1,0 +1,113 @@
+import { inject, Injectable } from '@angular/core';
+import { AlertController, ToastController } from '@ionic/angular/standalone';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+
+import { AudioPlayerService } from './audio-player.service';
+
+export interface ConfirmOptions {
+  header: string;
+  message: string;
+  confirmText: string;
+  cancelText: string;
+  destructive?: boolean;
+}
+
+/**
+ * Centraliza toasts, alertas de confirmação, feedback tátil e sonoro.
+ * O tom sonoro só é emitido quando nenhum áudio está em reprodução e o
+ * volume é discreto; o modo silencioso do sistema é respeitado.
+ */
+@Injectable({ providedIn: 'root' })
+export class FeedbackService {
+  private readonly toastCtrl = inject(ToastController);
+  private readonly alertCtrl = inject(AlertController);
+  private readonly player = inject(AudioPlayerService);
+
+  private audioContext: AudioContext | null = null;
+
+  async success(message: string): Promise<void> {
+    await this.hapticImpact();
+    this.playDiscreetTone();
+    await this.presentToast(message, 'success', 2000);
+  }
+
+  async error(message: string): Promise<void> {
+    await this.hapticError();
+    await this.presentToast(message, 'danger', 4000);
+  }
+
+  async info(message: string): Promise<void> {
+    await this.presentToast(message, 'medium', 2500);
+  }
+
+  async confirm(options: ConfirmOptions): Promise<boolean> {
+    const alert = await this.alertCtrl.create({
+      header: options.header,
+      message: options.message,
+      buttons: [
+        { text: options.cancelText, role: 'cancel' },
+        { text: options.confirmText, role: options.destructive ? 'destructive' : 'confirm' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    return role !== 'cancel' && role !== 'backdrop';
+  }
+
+  private async presentToast(
+    message: string,
+    color: 'success' | 'danger' | 'medium',
+    durationMs: number,
+  ): Promise<void> {
+    const toast = await this.toastCtrl.create({
+      message,
+      duration: durationMs,
+      position: 'bottom',
+      color,
+      htmlAttributes: { 'aria-live': 'polite' },
+    });
+    await toast.present();
+  }
+
+  private async hapticImpact(): Promise<void> {
+    try {
+      await Haptics.impact({ style: ImpactStyle.Light });
+    } catch {
+      // Háptico indisponível (web ou dispositivo sem vibração).
+    }
+  }
+
+  private async hapticError(): Promise<void> {
+    try {
+      await Haptics.notification({ type: NotificationType.Error });
+    } catch {
+      // Háptico indisponível.
+    }
+  }
+
+  /** Tom curto e discreto de confirmação; nunca sobrepõe um áudio em reprodução. */
+  private playDiscreetTone(): void {
+    if (this.player.state().status === 'playing') {
+      return;
+    }
+    try {
+      this.audioContext = this.audioContext ?? new AudioContext();
+      const ctx = this.audioContext;
+      if (ctx.state === 'suspended') {
+        void ctx.resume();
+      }
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = 880;
+      gain.gain.setValueAtTime(0.03, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12);
+      oscillator.connect(gain);
+      gain.connect(ctx.destination);
+      oscillator.start();
+      oscillator.stop(ctx.currentTime + 0.12);
+    } catch {
+      // Sem áudio de interface quando o contexto não puder ser criado.
+    }
+  }
+}

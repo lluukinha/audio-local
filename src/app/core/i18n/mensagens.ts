@@ -1,0 +1,81 @@
+/**
+ * Todas as mensagens exibidas ao usuário, centralizadas e em português do Brasil.
+ */
+export const MENSAGENS = {
+  // Erros exigidos pela especificação
+  nomeObrigatorio: 'Informe um nome para o áudio.',
+  arquivoObrigatorio: 'Selecione ou grave um áudio.',
+  leituraFalhou: 'Não foi possível ler este arquivo.',
+  arquivoInvalido: 'O arquivo selecionado não é um áudio válido.',
+  formatoNaoSuportado: 'Este formato de áudio não é suportado.',
+  permissaoMicrofoneNegada: 'A permissão do microfone foi negada.',
+  semEspaco: 'Não há espaço suficiente para salvar o áudio.',
+  salvarFalhou: 'Não foi possível salvar o áudio.',
+  reproduzirFalhou: 'Não foi possível reproduzir o áudio.',
+  compartilharFalhou: 'Não foi possível compartilhar o áudio.',
+  salvarCopiaFalhou: 'Não foi possível salvar a cópia.',
+  arquivoOriginalNaoEncontrado: 'O arquivo original não foi encontrado.',
+  apenasUmAudio: 'Esta versão permite importar apenas um áudio por vez.',
+  audioNaoEncontrado: 'Áudio não encontrado.',
+  dadosLocaisFalharam: 'Os dados locais não puderam ser carregados.',
+
+  // Erros complementares
+  formatoNaoReproduzivel: 'Este formato de áudio não pode ser reproduzido neste dispositivo.',
+  nomeMuitoLongo: 'O nome pode ter no máximo 100 caracteres.',
+  gravacaoEmAndamento: 'Já existe uma gravação em andamento.',
+  gravacaoFalhou: 'Não foi possível concluir a gravação.',
+  gravacaoInterrompida: 'A gravação foi interrompida pelo sistema. Você pode usar o trecho gravado ou descartá-lo.',
+
+  // Sucesso e informações
+  audioSalvo: 'Áudio salvo com sucesso.',
+  copiaSalva: 'Cópia salva com sucesso.',
+  audioRecebido: 'Áudio recebido. Revise o nome e salve.',
+
+  // Confirmações
+  descartarTitulo: 'Descartar alterações?',
+  descartarTexto: 'O áudio anexado e o nome informado serão perdidos.',
+  descartarConfirmar: 'Descartar',
+  continuarEditando: 'Continuar editando',
+  substituirTitulo: 'Substituir arquivo?',
+  substituirTexto: 'Já existe um áudio anexado. Deseja substituí-lo pelo novo arquivo?',
+  substituirConfirmar: 'Substituir',
+  cancelar: 'Cancelar',
+
+  // Permissão do microfone
+  microfonePermissaoTitulo: 'Permissão do microfone',
+  microfonePermissaoTexto:
+    'Para gravar, permita o acesso ao microfone nas configurações do sistema.',
+  abrirConfiguracoes: 'Abrir configurações',
+
+  // Rótulos gerais
+  meusAudios: 'Meus áudios',
+  adicionarAudio: 'Adicionar áudio',
+  adicionarPrimeiroAudio: 'Adicionar primeiro áudio',
+  nenhumAudioSalvo: 'Nenhum áudio salvo',
+  nenhumAudioSalvoDetalhe: 'Grave, selecione ou compartilhe um áudio com este aplicativo.',
+  reproduzir: 'Reproduzir',
+  pausar: 'Pausar',
+  compartilhar: 'Compartilhar',
+  salvarCopia: 'Salvar cópia',
+  salvarAudio: 'Salvar áudio',
+  gravarAudio: 'Gravar áudio',
+  selecionarArquivo: 'Selecionar arquivo',
+  removerArquivo: 'Remover arquivo',
+  nomeDoAudio: 'Nome do áudio',
+  voltar: 'Voltar',
+  voltarParaLista: 'Voltar para a lista',
+
+  // Gravação
+  gravacaoTitulo: 'Gravar áudio',
+  iniciar: 'Iniciar',
+  parar: 'Parar',
+  usarGravacao: 'Usar gravação',
+  descartarGravacao: 'Descartar',
+
+  // Origem do áudio
+  origemGravacao: 'Gravação feita no aplicativo',
+  origemArquivo: 'Arquivo selecionado no dispositivo',
+  origemCompartilhamento: 'Recebido por compartilhamento',
+} as const;
+
+export type MensagemChave = keyof typeof MENSAGENS;

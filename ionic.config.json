@@ -1,0 +1,7 @@
+{
+  "name": "audiolocal",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
