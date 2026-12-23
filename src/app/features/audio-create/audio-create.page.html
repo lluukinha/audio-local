@@ -46,12 +46,26 @@
           <h2>{{ arquivo.originalFileName }}</h2>
           <p>
             @if (arquivo.durationMs !== null) {
-              {{ arquivo.durationMs | duracao }} ·
+              {{ arquivo.durationMs | duracao }}
+              @if (corte(); as c) {
+                ({{ msg.cortadoDe }} {{ c.original.durationMs | duracao }})
+              }
+              ·
             }
             {{ arquivo.sizeBytes | tamanhoArquivo }}
           </p>
           <p>{{ origemLabel(arquivo.source) }}</p>
         </div>
+        <button
+          type="button"
+          class="btn"
+          (click)="cortar()"
+          [disabled]="salvando()"
+          data-testid="botao-cortar"
+        >
+          <ion-icon name="cut-outline" aria-hidden="true"></ion-icon>
+          {{ msg.cortar }}
+        </button>
         <button
           type="button"
           class="btn perigo"

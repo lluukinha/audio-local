@@ -11,6 +11,8 @@ export interface PlaybackSource {
   relativePath: string;
   directory: AppDirectory;
   mimeType: string;
+  /** Quando informado, toca só este trecho. */
+  trecho?: { startMs: number; endMs: number };
 }
 
 export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused';
@@ -34,6 +36,7 @@ export class AudioPlayerService {
 
   private audio: HTMLAudioElement | null = null;
   private objectUrl: string | null = null;
+  private fimDoTrecho: ReturnType<typeof setInterval> | undefined;
   private currentSource: PlaybackSource | null = null;
 
   private readonly stateSignal = signal<PlayerState>(IDLE_STATE);
@@ -82,6 +85,7 @@ export class AudioPlayerService {
 
   /** Para a reprodução e libera todos os recursos de mídia. */
   stop(): void {
+    clearInterval(this.fimDoTrecho);
     const audio = this.audio;
     this.audio = null;
     this.currentSource = null;
@@ -117,7 +121,7 @@ export class AudioPlayerService {
 
   private async play(source: PlaybackSource): Promise<void> {
     this.stop();
-    this.stateSignal.set({ status: 'loading', key: source.key, positionMs: 0, durationMs: null });
+    this.stateSignal.set({ status: 'loading', key: source.key, positionMs: source.trecho?.startMs ?? 0, durationMs: null });
 
     const exists = await this.fs.exists(source.relativePath, source.directory);
     if (!exists) {
@@ -152,7 +156,7 @@ export class AudioPlayerService {
       }
       this.stateSignal.update((s) => ({ ...s, positionMs: Math.round(audio.currentTime * 1000) }));
     };
-    audio.onended = () => {
+    const terminar = (): void => {
       if (this.audio !== audio) {
         return;
       }
@@ -161,7 +165,22 @@ export class AudioPlayerService {
       this.announcementSignal.set(MENSAGENS.reproducaoConcluida);
     };
 
+    audio.onended = terminar;
+
     audio.src = src;
+    if (source.trecho) {
+      const { startMs, endMs } = source.trecho;
+      audio.currentTime = startMs / 1000;
+      // O evento timeupdate é espaçado demais para parar no ponto certo.
+      this.fimDoTrecho = setInterval(() => {
+        const positionMs = Math.round(audio.currentTime * 1000);
+        if (positionMs >= endMs) {
+          terminar();
+        } else if (this.audio === audio) {
+          this.stateSignal.update((s) => ({ ...s, positionMs }));
+        }
+      }, 30);
+    }
 
     try {
       await audio.play();

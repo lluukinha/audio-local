@@ -27,6 +27,7 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         CAPPluginMethod(name: "startRecording", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopRecording", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "discardRecording", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "trimAudio", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveCopy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getFreeDiskSpace", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openAppSettings", returnType: CAPPluginReturnPromise),
@@ -249,6 +250,65 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
     }
 
     /// Resolve um arquivo dentro de audio-library/files, bloqueando path traversal.
+    /// Grava só o trecho pedido em um novo M4A no cache, sem alterar o arquivo de origem.
+    @objc func trimAudio(_ call: CAPPluginCall) {
+        let relativePath = call.getString("relativePath") ?? ""
+        let source = call.getString("directory") == "data"
+            ? resolveLibraryFile(relativePath)
+            : resolveTempFile(relativePath)
+        guard let source = source, FileManager.default.fileExists(atPath: source.path) else {
+            call.reject("file-not-found")
+            return
+        }
+        guard let startMs = call.getInt("startMs"), let endMs = call.getInt("endMs"),
+              startMs >= 0, endMs > startMs,
+              let directory = try? incomingDirectory(),
+              let session = AVAssetExportSession(
+                asset: AVURLAsset(url: source), presetName: AVAssetExportPresetAppleM4A) else {
+            call.reject("trim-failed")
+            return
+        }
+        let target = directory.appendingPathComponent("\(UUID().uuidString.lowercased()).m4a")
+        session.outputURL = target
+        session.outputFileType = .m4a
+        session.timeRange = CMTimeRange(
+            start: CMTime(value: CMTimeValue(startMs), timescale: 1000),
+            end: CMTime(value: CMTimeValue(endMs), timescale: 1000)
+        )
+        session.exportAsynchronously {
+            let attributes = try? FileManager.default.attributesOfItem(atPath: target.path)
+            guard session.status == .completed,
+                  let size = attributes?[.size] as? Int64, size > 0 else {
+                try? FileManager.default.removeItem(at: target)
+                let noSpace = (session.error as? AVError)?.code == .diskFull
+                call.reject(noSpace ? "no space" : "trim-failed")
+                return
+            }
+            call.resolve([
+                "relativePath": "\(Self.incomingDirName)/\(target.lastPathComponent)",
+                "mimeType": "audio/mp4",
+                "extension": "m4a",
+                "sizeBytes": size,
+                "durationMs": self.probeDurationMs(target) ?? Int64(endMs - startMs)
+            ])
+        }
+    }
+
+    /// Aceita somente arquivos temporários de áudio do próprio app.
+    private func resolveTempFile(_ relativePath: String) -> URL? {
+        guard let name = relativePath.split(separator: "/").last.map(String.init),
+              !name.hasPrefix(".") else {
+            return nil
+        }
+        if relativePath == "\(Self.incomingDirName)/\(name)" {
+            return (try? incomingDirectory())?.appendingPathComponent(name)
+        }
+        if relativePath == "\(Self.recordingsDirName)/\(name)" {
+            return (try? recordingsDirectory())?.appendingPathComponent(name)
+        }
+        return nil
+    }
+
     private func resolveLibraryFile(_ relativePath: String) -> URL? {
         if relativePath.isEmpty || relativePath.contains("..") || relativePath.hasPrefix("/") {
             return nil

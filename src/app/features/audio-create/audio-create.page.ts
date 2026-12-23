@@ -22,6 +22,7 @@ import { AudioPlayerService } from '../../core/services/audio-player.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { IncomingShareService } from '../../core/services/incoming-share.service';
+import { AudioCropService, Intervalo } from '../../shared/audio-crop/audio-crop.service';
 import { DuracaoPipe } from '../../shared/pipes/duration.pipe';
 import { TamanhoArquivoPipe } from '../../shared/pipes/file-size.pipe';
 import { stripExtension } from '../../shared/utils/file-name.utils';
@@ -56,6 +57,7 @@ export class AudioCreatePage implements ViewWillLeave {
   private readonly feedback = inject(FeedbackService);
   private readonly router = inject(Router);
   private readonly modalCtrl = inject(ModalController);
+  private readonly crop = inject(AudioCropService);
 
   readonly msg = MENSAGENS;
   readonly origemLabel = origemLabel;
@@ -64,6 +66,8 @@ export class AudioCreatePage implements ViewWillLeave {
   readonly nomeTocado = signal(false);
   readonly anexo = signal<AttachedAudio | null>(null);
   readonly salvando = signal(false);
+  /** Presente quando o anexo é um trecho; guarda o áudio inteiro até salvar. */
+  readonly corte = signal<{ original: AttachedAudio; intervalo: Intervalo } | null>(null);
 
   readonly validacaoNome = computed(() => validateAudioName(this.nome()));
   readonly erroNome = computed(() => {
@@ -172,6 +176,57 @@ export class AudioCreatePage implements ViewWillLeave {
     }
   }
 
+  /** Sempre corta a partir do áudio inteiro, para o usuário poder mudar de ideia. */
+  async cortar(): Promise<void> {
+    const anterior = this.corte();
+    const original = anterior?.original ?? this.anexo();
+    if (!original || this.salvando()) {
+      return;
+    }
+    this.player.stop();
+    const arquivo = {
+      relativePath: original.tempRelativePath,
+      directory: 'cache' as const,
+      mimeType: original.mimeType,
+    };
+    await this.crop.abrir({
+      arquivo,
+      durationMs: original.durationMs,
+      intervalo: anterior?.intervalo,
+      textoConfirmar: 'aplicarCorte',
+      confirmar: async (intervalo) => {
+        const trecho = intervalo && (await this.crop.cortar(arquivo, intervalo));
+        if ((this.corte()?.original ?? this.anexo()) !== original) {
+          // Outro áudio chegou por compartilhamento enquanto o painel estava aberto.
+          if (trecho) {
+            await this.repository.deleteTempFile(trecho.relativePath);
+          }
+          return true;
+        }
+        const antigo = this.corte() && this.anexo();
+        if (intervalo && trecho) {
+          this.anexo.set({
+            ...original,
+            tempRelativePath: trecho.relativePath,
+            originalFileName: `${stripExtension(original.originalFileName)}.${trecho.extension}`,
+            mimeType: trecho.mimeType,
+            extension: trecho.extension,
+            sizeBytes: trecho.sizeBytes,
+            durationMs: trecho.durationMs,
+          });
+          this.corte.set({ original, intervalo });
+        } else {
+          this.anexo.set(original);
+          this.corte.set(null);
+        }
+        if (antigo) {
+          await this.repository.deleteTempFile(antigo.tempRelativePath);
+        }
+        return true;
+      },
+    });
+  }
+
   async salvar(): Promise<void> {
     this.nomeTocado.set(true);
     const anexo = this.anexo();
@@ -187,6 +242,7 @@ export class AudioCreatePage implements ViewWillLeave {
       this.player.stop();
       this.salvo = true;
       this.anexo.set(null);
+      await this.descartarOriginal();
       await this.feedback.success(MENSAGENS.audioSalvo);
       await this.router.navigate(['/audios', item.id], { replaceUrl: true });
     } catch (error) {
@@ -260,6 +316,15 @@ export class AudioCreatePage implements ViewWillLeave {
     this.player.stop();
     this.anexo.set(null);
     await this.repository.deleteTempFile(atual.tempRelativePath);
+    await this.descartarOriginal();
+  }
+
+  private async descartarOriginal(): Promise<void> {
+    const corte = this.corte();
+    this.corte.set(null);
+    if (corte) {
+      await this.repository.deleteTempFile(corte.original.tempRelativePath);
+    }
   }
 
   private async descartarTudo(): Promise<void> {

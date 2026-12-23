@@ -15,7 +15,7 @@ import {
 
 import { mensagemDeErro } from '../../core/errors/audio-error';
 import { MENSAGENS } from '../../core/i18n/mensagens';
-import { AudioItem } from '../../core/models/audio-item.model';
+import { AttachedAudio, AudioItem } from '../../core/models/audio-item.model';
 import { AudioDeleteService } from '../../core/services/audio-delete.service';
 import { AudioExportService } from '../../core/services/audio-export.service';
 import { AudioPlayerService } from '../../core/services/audio-player.service';
@@ -24,9 +24,12 @@ import { AudioRepositoryService } from '../../core/services/audio-repository.ser
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { TranscriptionService } from '../../core/services/transcription.service';
+import { AudioCropService } from '../../shared/audio-crop/audio-crop.service';
 import { AudioDatePipe } from '../../shared/pipes/audio-date.pipe';
 import { DuracaoPipe } from '../../shared/pipes/duration.pipe';
 import { TamanhoArquivoPipe } from '../../shared/pipes/file-size.pipe';
+import { stripExtension } from '../../shared/utils/file-name.utils';
+import { NOME_MAXIMO } from '../../shared/utils/name-validation';
 import { origemLabel } from '../../shared/utils/source-label';
 
 @Component({
@@ -55,6 +58,7 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
   private readonly renameService = inject(AudioRenameService);
   private readonly exportService = inject(AudioExportService);
   private readonly transcriptionService = inject(TranscriptionService);
+  private readonly crop = inject(AudioCropService);
   private readonly feedback = inject(FeedbackService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -181,6 +185,68 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
     }
   }
 
+  /** Corta o áudio e pergunta se o trecho substitui o original ou vira um novo áudio. */
+  async cortar(): Promise<void> {
+    const item = this.item();
+    if (!item) {
+      return;
+    }
+    this.player.stop();
+    const arquivo = {
+      relativePath: item.relativePath,
+      directory: 'data' as const,
+      mimeType: item.mimeType,
+    };
+    let copia: AudioItem | null = null;
+    await this.crop.abrir({
+      arquivo,
+      durationMs: item.durationMs ?? null,
+      textoConfirmar: 'salvar',
+      confirmar: async (intervalo) => {
+        const destino = await this.feedback.choose({
+          header: MENSAGENS.salvarCorteTitulo,
+          message: item.transcription
+            ? `${MENSAGENS.salvarCorteTexto} ${MENSAGENS.salvarCorteTranscricao}`
+            : MENSAGENS.salvarCorteTexto,
+          options: [
+            { id: 'copia', text: MENSAGENS.salvarComoCopia },
+            { id: 'substituir', text: MENSAGENS.substituirOriginal, destructive: true },
+          ],
+          cancelText: MENSAGENS.cancelar,
+        });
+        if (!destino || !intervalo) {
+          return false;
+        }
+        const trecho = await this.crop.cortar(arquivo, intervalo);
+        const attached: AttachedAudio = {
+          tempRelativePath: trecho.relativePath,
+          originalFileName: `${stripExtension(item.originalFileName)}.${trecho.extension}`,
+          mimeType: trecho.mimeType,
+          extension: trecho.extension,
+          sizeBytes: trecho.sizeBytes,
+          durationMs: trecho.durationMs,
+          source: item.source,
+        };
+        try {
+          if (destino === 'copia') {
+            copia = await this.repository.saveAudio({ name: this.nomeDoCorte(item.name), attached });
+          } else {
+            await this.repository.replaceAudioFile(item.id, attached);
+          }
+        } finally {
+          await this.repository.deleteTempFile(attached.tempRelativePath);
+        }
+        await this.feedback.success(
+          destino === 'copia' ? MENSAGENS.novoAudioSalvo : MENSAGENS.audioCortado,
+        );
+        return true;
+      },
+    });
+    if (copia) {
+      await this.router.navigate(['/audios', (copia as AudioItem).id]);
+    }
+  }
+
   async excluir(): Promise<void> {
     const item = this.item();
     if (!item || this.excluindo()) {
@@ -215,6 +281,11 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
     } finally {
       this.exportando.set(false);
     }
+  }
+
+  private nomeDoCorte(nome: string): string {
+    const sufixo = ` ${MENSAGENS.sufixoDeCorte}`;
+    return `${nome.slice(0, NOME_MAXIMO - sufixo.length).trimEnd()}${sufixo}`;
   }
 
   private async carregar(): Promise<void> {

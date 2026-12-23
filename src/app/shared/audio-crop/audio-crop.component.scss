@@ -1,0 +1,108 @@
+.ajuda {
+  margin: 0 0 20px;
+  color: var(--tinta-suave);
+}
+
+.onda {
+  position: relative;
+  height: 150px;
+  margin: 0 14px;
+  color: var(--superficie-2);
+  /* O arraste horizontal é das alças, não da página. */
+  touch-action: none;
+  cursor: ew-resize;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+  }
+}
+
+.selecao {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  color: var(--marca-texto);
+  background: var(--marca-lavada);
+}
+
+.cursor {
+  position: absolute;
+  inset: 0 auto;
+  width: 2px;
+  background: var(--tinta);
+}
+
+.alca {
+  position: absolute;
+  inset: -6px auto;
+  width: 28px;
+  margin-left: -14px;
+  border-radius: 8px;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    background: var(--tinta);
+    transform: translateX(-50%);
+  }
+
+  &::before {
+    inset-block: 0;
+    width: 4px;
+    border-radius: 4px;
+  }
+
+  &::after {
+    top: calc(50% - 20px);
+    width: 16px;
+    height: 40px;
+    border-radius: 8px;
+  }
+}
+
+.duracao {
+  margin: 20px 0 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--tinta-suave);
+
+  strong {
+    font-size: 1.5rem;
+    color: var(--tinta);
+  }
+}
+
+.ajuste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+
+  .rotulo {
+    flex: 1;
+    min-width: 5.5rem;
+    color: var(--tinta-suave);
+  }
+
+  strong {
+    display: block;
+    font-size: 1.1rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--tinta);
+  }
+
+  .btn-icone {
+    width: 54px;
+    font-size: 1rem;
+  }
+}
+
+.btn {
+  margin-top: 12px;
+}

@@ -43,6 +43,10 @@
         <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
         {{ msg.renomear }}
       </button>
+      <button type="button" class="btn" (click)="cortar()" data-testid="botao-cortar">
+        <ion-icon name="cut-outline" aria-hidden="true"></ion-icon>
+        {{ msg.cortar }}
+      </button>
       <button type="button" class="btn" (click)="compartilhar()" data-testid="botao-compartilhar">
         <ion-icon name="share-outline" aria-hidden="true"></ion-icon>
         {{ msg.compartilhar }}

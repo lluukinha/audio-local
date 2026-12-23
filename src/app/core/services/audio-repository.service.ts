@@ -26,6 +26,17 @@ export const CACHE_RECORDINGS_DIR = 'recordings';
 const EXTENSAO_SEGURA = /^[a-z0-9]{1,8}$/i;
 const MARGEM_ESPACO_BYTES = 1024 * 1024;
 
+type StoredFile = Pick<
+  AudioItem,
+  | 'originalFileName'
+  | 'storedFileName'
+  | 'relativePath'
+  | 'mimeType'
+  | 'extension'
+  | 'sizeBytes'
+  | 'durationMs'
+>;
+
 export interface ReconciliationReport {
   /** IDs de registros cujo arquivo físico não foi encontrado. */
   missingFiles: string[];
@@ -135,19 +146,7 @@ export class AudioRepositoryService {
       }
       this.itemsSignal.set(newItems);
 
-      if (isSafeRelativePath(item.relativePath)) {
-        await this.fs.deleteFileIfExists(item.relativePath, 'data');
-        if (await this.fs.exists(item.relativePath, 'data')) {
-          await this.logLocalError(`arquivo do áudio excluído ${id} não pôde ser apagado`);
-        }
-      }
-      // O backup também deixa de citar o áudio, para que uma recuperação futura
-      // não traga de volta um registro sem arquivo.
-      try {
-        await this.fs.writeTextFile(BACKUP_PATH, 'data', this.serializeIndex(newItems));
-      } catch {
-        await this.logLocalError('backup do índice não atualizado após exclusão');
-      }
+      await this.removeUnreferencedFile(item);
     } finally {
       this.savingInProgress = false;
     }
@@ -168,6 +167,42 @@ export class AudioRepositoryService {
       throw new AudioError('AUDIO_NOT_FOUND');
     }
     return this.updateItem({ ...item, name: validation.value }, 'RENAME_FAILED');
+  }
+
+  /**
+   * Troca o arquivo de um áudio existente, mantendo nome, data e origem. O arquivo
+   * antigo só é apagado depois que o índice já aponta para o novo.
+   */
+  async replaceAudioFile(id: string, attached: AttachedAudio): Promise<AudioItem> {
+    await this.init();
+    if (this.savingInProgress) {
+      throw new AudioError('SAVE_FAILED', 'Outra gravação do índice em andamento');
+    }
+    const previous = this.getById(id);
+    if (!previous) {
+      throw new AudioError('AUDIO_NOT_FOUND');
+    }
+    this.savingInProgress = true;
+    try {
+      const replaced = await this.withStoredFile(attached, async (_uuid, stored) => {
+        // A transcrição era do áudio anterior, então não acompanha o novo arquivo.
+        const item: AudioItem = {
+          id,
+          name: previous.name,
+          ...stored,
+          addedAt: previous.addedAt,
+          source: previous.source,
+        };
+        const newItems = this.itemsSignal().map((existing) => (existing.id === id ? item : existing));
+        await this.replaceIndex(newItems);
+        this.itemsSignal.set(newItems);
+        return item;
+      });
+      await this.removeUnreferencedFile(previous);
+      return replaced;
+    } finally {
+      this.savingInProgress = false;
+    }
   }
 
   /** Grava (ou substitui) o texto transcrito de um áudio. */
@@ -311,7 +346,29 @@ export class AudioRepositoryService {
     if (!validation.valid) {
       throw new AudioError(validation.error === 'muito-longo' ? 'NAME_TOO_LONG' : 'NAME_REQUIRED');
     }
-    const attached = input.attached;
+    return this.withStoredFile(input.attached, async (id, stored) => {
+      const item: AudioItem = {
+        id,
+        name: validation.value,
+        ...stored,
+        addedAt: new Date().toISOString(),
+        source: input.attached.source,
+      };
+      const newItems = [...this.itemsSignal(), item];
+      await this.replaceIndex(newItems);
+      this.itemsSignal.set(newItems);
+      return item;
+    });
+  }
+
+  /**
+   * Copia o temporário para a biblioteca com um UUID novo e chama `commit`, que deve
+   * gravar o índice. Se algo falhar, remove o que foi criado e lança um erro de domínio.
+   */
+  private async withStoredFile(
+    attached: AttachedAudio,
+    commit: (uuid: string, stored: StoredFile) => Promise<AudioItem>,
+  ): Promise<AudioItem> {
     if (!isSafeRelativePath(attached.tempRelativePath) || !EXTENSAO_SEGURA.test(attached.extension)) {
       throw new AudioError('INVALID_AUDIO');
     }
@@ -338,9 +395,9 @@ export class AudioRepositoryService {
       // Consulta de espaço indisponível: segue e trata falha de escrita adiante.
     }
 
-    const id = createUuid();
+    const uuid = createUuid();
     const extension = attached.extension.toLowerCase();
-    const storedFileName = `${id}.${extension}`;
+    const storedFileName = `${uuid}.${extension}`;
     const stagingPath = `${FILES_DIR}/.tmp-${storedFileName}`;
     const finalPath = `${FILES_DIR}/${storedFileName}`;
 
@@ -359,25 +416,19 @@ export class AudioRepositoryService {
       stagingCreated = false;
       finalCreated = true;
 
-      const item: AudioItem = {
-        id,
-        name: validation.value,
+      const stored: StoredFile = {
         originalFileName: attached.originalFileName,
         storedFileName,
         relativePath: finalPath,
         mimeType: attached.mimeType,
         extension,
         sizeBytes: stagedSize,
-        addedAt: new Date().toISOString(),
-        source: attached.source,
       };
       if (attached.durationMs !== null && Number.isFinite(attached.durationMs)) {
-        item.durationMs = Math.round(attached.durationMs);
+        stored.durationMs = Math.round(attached.durationMs);
       }
 
-      const newItems = [...this.itemsSignal(), item];
-      await this.replaceIndex(newItems);
-      this.itemsSignal.set(newItems);
+      const item = await commit(uuid, stored);
       await this.fs.deleteFileIfExists(attached.tempRelativePath, 'cache');
       return item;
     } catch (error) {
@@ -392,6 +443,24 @@ export class AudioRepositoryService {
         throw error;
       }
       throw new AudioError(this.isNoSpaceError(error) ? 'NO_SPACE' : 'SAVE_FAILED', error);
+    }
+  }
+
+  /**
+   * Apaga um arquivo que o índice atual já não cita. O backup também deixa de citá-lo,
+   * para que uma recuperação futura não traga de volta um registro sem arquivo.
+   */
+  private async removeUnreferencedFile(item: AudioItem): Promise<void> {
+    if (isSafeRelativePath(item.relativePath)) {
+      await this.fs.deleteFileIfExists(item.relativePath, 'data');
+      if (await this.fs.exists(item.relativePath, 'data')) {
+        await this.logLocalError(`arquivo antigo do áudio ${item.id} não pôde ser apagado`);
+      }
+    }
+    try {
+      await this.fs.writeTextFile(BACKUP_PATH, 'data', this.serializeIndex(this.itemsSignal()));
+    } catch {
+      await this.logLocalError('backup do índice não atualizado após remover arquivo');
     }
   }
 

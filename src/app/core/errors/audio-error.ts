@@ -22,6 +22,7 @@ export type AudioErrorCode =
   | 'MULTIPLE_FILES'
   | 'AUDIO_NOT_FOUND'
   | 'INDEX_LOAD_FAILED'
+  | 'CROP_FAILED'
   | 'TRANSCRIPTION_FAILED'
   | 'TRANSCRIPTION_EMPTY'
   | 'TRANSCRIPTION_BUSY'
@@ -49,6 +50,7 @@ const USER_MESSAGES: Record<AudioErrorCode, MensagemChave> = {
   MULTIPLE_FILES: 'apenasUmAudio',
   AUDIO_NOT_FOUND: 'audioNaoEncontrado',
   INDEX_LOAD_FAILED: 'dadosLocaisFalharam',
+  CROP_FAILED: 'cortarFalhou',
   TRANSCRIPTION_FAILED: 'transcreverFalhou',
   TRANSCRIPTION_EMPTY: 'transcricaoVazia',
   TRANSCRIPTION_BUSY: 'transcricaoOcupada',

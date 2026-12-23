@@ -1,0 +1,119 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-title>{{ msg.cortarTitulo }}</ion-title>
+    <ion-buttons slot="end">
+      <button
+        type="button"
+        class="btn-icone"
+        (click)="fechar()"
+        [disabled]="ocupado()"
+        [attr.aria-label]="msg.cancelar"
+        [title]="msg.cancelar"
+        data-testid="botao-fechar-corte"
+      >
+        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (carregando()) {
+    <div class="estado">
+      <ion-spinner aria-hidden="true"></ion-spinner>
+      <p>{{ msg.carregando }}</p>
+    </div>
+  } @else {
+    <p class="ajuda">{{ msg.cortarAjuda }}</p>
+
+    <div
+      class="onda"
+      (pointerdown)="aoPressionar($event)"
+      (pointermove)="aoArrastar($event)"
+      (pointerup)="aoSoltar()"
+      (pointercancel)="aoSoltar()"
+      data-testid="onda"
+    >
+      <svg [attr.viewBox]="'0 0 ' + larguraDoDesenho + ' 100'" preserveAspectRatio="none" aria-hidden="true">
+        <path [attr.d]="desenho()" />
+      </svg>
+      <div
+        class="selecao"
+        [style.clip-path]="'inset(0 ' + (100 - porcento(fim())) + '% 0 ' + porcento(inicio()) + '%)'"
+      >
+        <svg [attr.viewBox]="'0 0 ' + larguraDoDesenho + ' 100'" preserveAspectRatio="none" aria-hidden="true">
+          <path [attr.d]="desenho()" />
+        </svg>
+      </div>
+      @if (posicao(); as ms) {
+        <span class="cursor" aria-hidden="true" [style.left.%]="porcento(ms)"></span>
+      }
+      @for (borda of bordas; track borda) {
+        <span
+          class="alca"
+          role="slider"
+          tabindex="0"
+          [style.left.%]="porcento(valor(borda))"
+          (keydown)="aoTeclar($event, borda)"
+          [attr.aria-label]="borda === 'inicio' ? msg.inicioDoTrecho : msg.fimDoTrecho"
+          aria-valuemin="0"
+          [attr.aria-valuemax]="total()"
+          [attr.aria-valuenow]="valor(borda)"
+          [attr.aria-valuetext]="instante(valor(borda))"
+          [attr.data-testid]="'alca-' + borda"
+        ></span>
+      }
+    </div>
+
+    <p class="duracao" data-testid="duracao-trecho">
+      <strong>{{ instante(fim() - inicio()) }}</strong> {{ msg.cortarDe }} {{ instante(total()) }}
+    </p>
+
+    @for (borda of bordas; track borda) {
+      <div class="ajuste" role="group" [attr.aria-label]="borda === 'inicio' ? msg.inicioDoTrecho : msg.fimDoTrecho">
+        <span class="rotulo">
+          {{ borda === 'inicio' ? msg.inicioDoTrecho : msg.fimDoTrecho }}
+          <strong [attr.data-testid]="'valor-' + borda">{{ instante(valor(borda)) }}</strong>
+        </span>
+        @for (passo of passos; track passo.ms) {
+          <button
+            type="button"
+            class="btn-icone"
+            (click)="ajustar(borda, passo.ms)"
+            [disabled]="ocupado()"
+            [attr.aria-label]="rotuloDoPasso(passo.rotulo) + ' ' + msg.segundos"
+            [attr.data-testid]="borda + passo.ms"
+          >
+            {{ rotuloDoPasso(passo.rotulo) }}
+          </button>
+        }
+      </div>
+    }
+
+    <button
+      type="button"
+      class="btn"
+      (click)="alternarPrevia()"
+      [disabled]="ocupado()"
+      data-testid="botao-ouvir-trecho"
+    >
+      <ion-icon [name]="tocando() ? 'pause' : 'play'" aria-hidden="true"></ion-icon>
+      {{ tocando() ? msg.pausar : msg.ouvirTrecho }}
+    </button>
+    <button
+      type="button"
+      class="btn principal"
+      (click)="confirmar()"
+      [disabled]="!podeConfirmar()"
+      data-testid="botao-confirmar-corte"
+    >
+      @if (ocupado()) {
+        <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+        {{ msg.cortando }}
+      } @else {
+        <ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>
+        {{ msg[opcoes.textoConfirmar] }}
+      }
+    </button>
+  }
+</ion-content>

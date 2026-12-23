@@ -12,6 +12,13 @@ export interface ConfirmOptions {
   destructive?: boolean;
 }
 
+export interface ChooseOptions<T extends string> {
+  header: string;
+  message: string;
+  options: readonly { id: T; text: string; destructive?: boolean }[];
+  cancelText: string;
+}
+
 export interface PromptOptions {
   header: string;
   label: string;
@@ -63,6 +70,26 @@ export class FeedbackService {
     await alert.present();
     const { role } = await alert.onDidDismiss();
     return role !== 'cancel' && role !== 'backdrop';
+  }
+
+  /** Oferece mais de uma ação. Retorna `null` se o usuário cancelar. */
+  async choose<T extends string>(options: ChooseOptions<T>): Promise<T | null> {
+    const alert = await this.alertCtrl.create({
+      header: options.header,
+      message: options.message,
+      buttons: [
+        ...options.options.map(({ id, text, destructive }) => ({
+          text,
+          role: id,
+          cssClass: destructive ? 'alert-button-role-destructive' : '',
+          htmlAttributes: { 'data-testid': `escolha-${id}` },
+        })),
+        { text: options.cancelText, role: 'cancel' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    return options.options.find(({ id }) => id === role)?.id ?? null;
   }
 
   /** Pede um texto ao usuário. Retorna `null` se ele cancelar. */

@@ -150,4 +150,25 @@ describe('AudioPlayerService', () => {
     }
     expect(player.state().status).toBe('idle');
   });
+
+  it('toca só o trecho pedido e termina no fim dele', async () => {
+    jasmine.clock().install();
+    try {
+      await player.toggle({ ...fonteA, trecho: { startMs: 2000, endMs: 5000 } });
+      const audio = FakeAudioElement.instances[0];
+      expect(audio.currentTime).toBe(2);
+
+      audio.currentTime = 4.9;
+      jasmine.clock().tick(31);
+      expect(player.isPlaying('a')).toBeTrue();
+      expect(player.state().positionMs).toBe(4900);
+
+      audio.currentTime = 5.01;
+      jasmine.clock().tick(31);
+      expect(player.state().status).toBe('idle');
+      expect(audio.paused).toBeTrue();
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
 });

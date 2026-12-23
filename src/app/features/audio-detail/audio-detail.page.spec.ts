@@ -18,6 +18,7 @@ import {
   TranscricaoEmAndamento,
   TranscriptionService,
 } from '../../core/services/transcription.service';
+import { AudioCropService, OpcoesDeCorte } from '../../shared/audio-crop/audio-crop.service';
 import { AudioDetailPage } from './audio-detail.page';
 
 const ITEM: AudioItem = {
@@ -39,12 +40,27 @@ describe('AudioDetailPage', () => {
   const andamento = signal<TranscricaoEmAndamento | null>(null);
   const transcrever = jasmine.createSpy('transcrever');
   const cancelar = jasmine.createSpy('cancelar');
+  const choose = jasmine.createSpy('choose');
+  const saveAudio = jasmine.createSpy('saveAudio');
+  const replaceAudioFile = jasmine.createSpy('replaceAudioFile');
+  const cortar = jasmine.createSpy('cortar');
+  let fechou: boolean;
 
   beforeEach(() => {
     itens.set([ITEM]);
     andamento.set(null);
     transcrever.calls.reset();
     transcrever.and.resolveTo(null);
+    [choose, saveAudio, replaceAudioFile, cortar].forEach((spy) => spy.calls.reset());
+    saveAudio.and.resolveTo({ ...ITEM, id: 'copia' });
+    replaceAudioFile.and.resolveTo(ITEM);
+    cortar.and.resolveTo({
+      relativePath: 'incoming/trecho.m4a',
+      mimeType: 'audio/mp4',
+      extension: 'm4a',
+      sizeBytes: 40,
+      durationMs: 3000,
+    });
   });
 
   async function setup(routeId: string): Promise<ComponentFixture<AudioDetailPage>> {
@@ -61,6 +77,9 @@ describe('AudioDetailPage', () => {
           provide: AudioRepositoryService,
           useValue: {
             items: itens,
+            saveAudio,
+            replaceAudioFile,
+            deleteTempFile: () => Promise.resolve(),
             findById: (id: string) => Promise.resolve(id === ITEM.id ? ITEM : undefined),
           },
         },
@@ -89,10 +108,20 @@ describe('AudioDetailPage', () => {
           },
         },
         { provide: TranscriptionService, useValue: { andamento, transcrever, cancelar } },
+        {
+          provide: AudioCropService,
+          useValue: {
+            cortar,
+            abrir: async (opcoes: OpcoesDeCorte) => {
+              fechou = await opcoes.confirmar({ startMs: 1000, endMs: 4000 });
+            },
+          },
+        },
         { provide: AudioExportService, useValue: { saveCopy: jasmine.createSpy('saveCopy') } },
         {
           provide: FeedbackService,
           useValue: {
+            choose,
             success: jasmine.createSpy('success').and.resolveTo(),
             error: jasmine.createSpy('error').and.resolveTo(),
           },
@@ -189,6 +218,59 @@ describe('AudioDetailPage', () => {
     copiar.and.rejectWith(new Error('negado'));
     await fixture.componentInstance.copiarTranscricao('Oi');
     expect(feedback.error).toHaveBeenCalledWith(MENSAGENS.copiarFalhou);
+  });
+
+  const TRECHO = {
+    tempRelativePath: 'incoming/trecho.m4a',
+    originalFileName: 'recado.m4a',
+    mimeType: 'audio/mp4',
+    extension: 'm4a',
+    sizeBytes: 40,
+    durationMs: 3000,
+    source: ITEM.source,
+  };
+
+  it('salva o corte como novo áudio e abre os detalhes dele', async () => {
+    const fixture = await setup('existe');
+    const navSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    choose.and.resolveTo('copia');
+    await fixture.componentInstance.cortar();
+    expect(saveAudio).toHaveBeenCalledOnceWith({
+      name: `Recado da vovó ${MENSAGENS.sufixoDeCorte}`,
+      attached: TRECHO,
+    });
+    expect(replaceAudioFile).not.toHaveBeenCalled();
+    expect(navSpy).toHaveBeenCalledWith(['/audios', 'copia']);
+  });
+
+  it('respeita o limite do nome ao salvar o corte de um áudio com nome longo', async () => {
+    itens.set([{ ...ITEM, name: 'x'.repeat(100) }]);
+    const fixture = await setup('existe');
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    choose.and.resolveTo('copia');
+    await fixture.componentInstance.cortar();
+    const { name } = saveAudio.calls.mostRecent().args[0];
+    expect(name.length).toBe(100);
+    expect(name).toMatch(/^x+ \(/);
+  });
+
+  it('substitui o original e avisa que a transcrição será removida', async () => {
+    itens.set([{ ...ITEM, transcription: 'Oi' }]);
+    const fixture = await setup('existe');
+    choose.and.resolveTo('substituir');
+    await fixture.componentInstance.cortar();
+    expect(choose.calls.mostRecent().args[0].message).toContain(MENSAGENS.salvarCorteTranscricao);
+    expect(replaceAudioFile).toHaveBeenCalledOnceWith(ITEM.id, TRECHO);
+    expect(saveAudio).not.toHaveBeenCalled();
+    expect(fechou).toBeTrue();
+  });
+
+  it('não corta nada e mantém o painel aberto se o usuário cancelar a escolha', async () => {
+    const fixture = await setup('existe');
+    choose.and.resolveTo(null);
+    await fixture.componentInstance.cortar();
+    expect(cortar).not.toHaveBeenCalled();
+    expect(fechou).toBeFalse();
   });
 
   it('volta para a lista depois de excluir', async () => {

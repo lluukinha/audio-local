@@ -25,6 +25,14 @@ export function createFakeNativePlugin(
         durationMs: 1000,
       }),
     discardRecording: () => Promise.resolve(),
+    trimAudio: ({ startMs, endMs }) =>
+      Promise.resolve({
+        relativePath: 'incoming/trecho.m4a',
+        mimeType: 'audio/mp4',
+        extension: 'm4a',
+        sizeBytes: 10,
+        durationMs: endMs - startMs,
+      }),
     saveCopy: () => Promise.resolve({ status: 'saved' as const }),
     getFreeDiskSpace: () => Promise.resolve({ freeBytes: Number.MAX_SAFE_INTEGER }),
     openAppSettings: () => Promise.resolve(),

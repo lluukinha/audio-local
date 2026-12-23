@@ -83,6 +83,12 @@ Marque cada item ao concluir.
 - [ ] Sair do cadastro com alterações pede confirmação; "Descartar" limpa os
   temporários (confira `cache/incoming` e `cache/recordings` em build de debug).
 - [ ] Duplo toque rápido em "Salvar áudio" cria apenas um registro.
+- [ ] "Cortar" no cadastro: arraste as alças, ajuste com os botões, ouça o trecho e use-o.
+  O cartão mostra a nova duração; "Cortar" de novo parte do áudio inteiro. Teste com
+  uma gravação do app, um MP3 e um áudio do WhatsApp (Opus).
+- [ ] "Cortar" nos detalhes: "Salvar como novo áudio" mantém o original e abre o novo;
+  "Substituir o original" mantém nome e data, muda a duração e remove a transcrição;
+  "Cancelar" não altera nada. Confira que o trecho salvo toca do início ao fim.
 - [ ] A busca da lista encontra pelo nome, sem acentos, e por uma palavra dita em um
   áudio já transcrito (mostrando o trecho). O "x" limpa a busca.
 - [ ] "Renomear" (no menu "⋯" da lista e nos detalhes) mostra o nome atual, recusa

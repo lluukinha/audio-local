@@ -83,6 +83,13 @@ internet e sem coleta de dados.
    áudios de até 1 hora. O modelo e o runtime (cerca de 95 MB) ficam em
    `src/assets/transcricao/`, fora do git, e vão dentro do app.
 
+8. **Corte** — o mesmo painel atende o cadastro e os detalhes; o corte em si é nativo
+   (`trimAudio`) e sempre gera um M4A/AAC novo no cache, sem tocar na origem. No
+   cadastro, o áudio inteiro é mantido até salvar, para refazer o corte. Nos detalhes,
+   o usuário escolhe entre um novo áudio e substituir o original; ao substituir, o
+   arquivo antigo só é apagado depois que o índice aponta para o novo, e a
+   transcrição, que era do áudio inteiro, é removida.
+
 ### Estrutura de armazenamento
 
 ```
@@ -117,7 +124,8 @@ pendente). Datas são armazenadas em UTC ISO 8601 e exibidas no fuso local em
 | `@capacitor/haptics` | 8.0.x | Feedback tátil nas ações principais. |
 | `@capacitor/keyboard`, `@capacitor/status-bar` | 8.x | Instalados pelo template Ionic; comportamento padrão de teclado/status bar. |
 | `@huggingface/transformers` | 4.3.2 | Transcrição no aparelho com o Whisper Base (ONNX/WebAssembly), dentro de um Web Worker. |
-| Plugin local `AudioLocalNative` | (no app) | Compartilhamento recebido, gravação M4A/AAC, seletor de áudio, salvar cópia, espaço livre, abrir configurações. Sem dependência de terceiros. |
+| `androidx.media3:media3-transformer` | 1.8.0 | Corte de áudio no Android (no iOS, `AVAssetExportSession`). |
+| Plugin local `AudioLocalNative` | (no app) | Compartilhamento recebido, gravação M4A/AAC, corte, seletor de áudio, salvar cópia, espaço livre, abrir configurações. Sem dependência de terceiros. |
 
 Sem Cordova, sem analytics, sem fontes/ícones remotos (Ionicons registrados
 localmente via `addIcons`).
@@ -305,14 +313,14 @@ npm test                                        # modo watch (Chrome)
 npx ng test --watch=false --browsers=ChromeHeadless   # execução única
 ```
 
-163 testes (unitários + componentes) cobrem: validação de nome, sanitização de
+189 testes (unitários + componentes) cobrem: validação de nome, sanitização de
 exportação, UUID/nome interno, ordenação por data, leitura/escrita do índice,
 recuperação por backup, rollback do salvamento, detecção de arquivo ausente,
 reconciliação, normalização de importações, deduplicação de eventos, estado do
 player, reprodução única, estados da lista, validação do cadastro, botão salvar
 desabilitado, alternância Reproduzir/Pausar, navegação, ID
 inexistente, renomeação,
-exclusão, busca, tema claro/escuro, idioma e transcrição (com um worker simulado; o modelo
+exclusão, corte, busca, tema claro/escuro, idioma e transcrição (com um worker simulado; o modelo
 real só é exercitado no app).
 
 ## 11. Geração de builds
@@ -340,7 +348,10 @@ Antes de qualquer build nativo, rode `npm run build && npx cap sync`.
 - **Android pode manter o `MediaRecorder` gravando em segundo plano**, mas o
   requisito proíbe gravação/reprodução em segundo plano: ao perder o foco o app
   finaliza a gravação preservando o trecho parcial e pausa a reprodução.
-- **Formatos**: não há transcodificação. Se o codec não for suportado pelo
+- **Corte**: a precisão é de cerca de 0,05 s (0,25 s em AMR). No iOS, formatos que o
+  sistema não lê, como Opus em OGG, não podem ser cortados. No navegador o resultado
+  é WAV, só para demonstração.
+- **Formatos**: não há transcodificação na importação. Se o codec não for suportado pelo
   dispositivo, o app informa "Este formato de áudio não pode ser reproduzido
   neste dispositivo." e mantém compartilhar/salvar cópia disponíveis.
 - **Web é apenas demonstração da interface** — o shim IndexedDB do Filesystem é

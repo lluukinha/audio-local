@@ -1,12 +1,11 @@
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
-import { Capacitor } from '@capacitor/core';
 
 import { AudioError } from '../errors/audio-error';
 import { AudioItem } from '../models/audio-item.model';
 import { TAXA_AMOSTRAGEM } from '../transcription/audio-segments';
 import { PedidoDeTranscricao, RespostaDaTranscricao } from '../transcription/transcription-messages';
+import { AudioDecoderService } from './audio-decoder.service';
 import { AudioRepositoryService } from './audio-repository.service';
-import { FilesystemService } from './filesystem.service';
 
 /** Áudio decodificado ocupa cerca de 4 MB por minuto; o limite protege a memória do aparelho. */
 export const DURACAO_MAXIMA_MS = 60 * 60 * 1000;
@@ -35,7 +34,7 @@ export interface TranscricaoEmAndamento {
  */
 @Injectable({ providedIn: 'root' })
 export class TranscriptionService {
-  private readonly fs = inject(FilesystemService);
+  private readonly decoder = inject(AudioDecoderService);
   private readonly repository = inject(AudioRepositoryService);
   private readonly criarWorker = inject(CRIAR_WORKER_DE_TRANSCRICAO);
 
@@ -67,14 +66,14 @@ export class TranscriptionService {
         return null;
       }
       worker = this.criarWorker();
-      const texto = await Promise.race([this.executar(worker, item.id, amostras), cancelamento]);
+      const texto = await Promise.race([this.executar(worker, item, amostras), cancelamento]);
       if (texto === null || cancelada) {
         return null;
       }
       if (texto === '') {
         throw new AudioError('TRANSCRIPTION_EMPTY');
       }
-      if (!this.repository.getById(item.id)) {
+      if (!this.aindaValido(item)) {
         return null;
       }
       return await this.repository.saveTranscription(item.id, texto);
@@ -92,15 +91,15 @@ export class TranscriptionService {
     this.interromper?.();
   }
 
-  private executar(worker: Worker, id: string, amostras: Float32Array): Promise<string> {
+  private executar(worker: Worker, item: AudioItem, amostras: Float32Array): Promise<string> {
     return new Promise((resolve, reject) => {
       worker.onmessage = ({ data }: MessageEvent<RespostaDaTranscricao>) => {
         switch (data.tipo) {
           case 'progresso':
-            if (this.repository.getById(id)) {
-              this.andamentoSignal.set({ id, fracao: data.fracao, texto: data.texto });
+            if (this.aindaValido(item)) {
+              this.andamentoSignal.set({ id: item.id, fracao: data.fracao, texto: data.texto });
             } else {
-              // O áudio foi excluído enquanto era transcrito.
+              // O áudio foi excluído ou cortado enquanto era transcrito.
               this.cancelar();
             }
             break;
@@ -121,40 +120,19 @@ export class TranscriptionService {
     });
   }
 
-  /** Lê o arquivo e o converte para mono em 16 kHz, o formato que o Whisper espera. */
+  /** Mono em 16 kHz é o formato que o Whisper espera. */
   private async lerAmostras(item: AudioItem): Promise<Float32Array> {
     if (!(await this.repository.fileExists(item))) {
       throw new AudioError('FILE_NOT_FOUND');
     }
-    const bytes = await this.lerBytes(item);
-    let audio: AudioBuffer;
-    try {
-      audio = await new OfflineAudioContext(1, 1, TAXA_AMOSTRAGEM).decodeAudioData(bytes);
-    } catch (error) {
-      throw new AudioError('UNSUPPORTED_FORMAT', error);
-    }
-    const mono = audio.getChannelData(0);
-    for (let canal = 1; canal < audio.numberOfChannels; canal++) {
-      const outro = audio.getChannelData(canal);
-      for (let i = 0; i < mono.length; i++) {
-        mono[i] += outro[i];
-      }
-    }
-    if (audio.numberOfChannels > 1) {
-      for (let i = 0; i < mono.length; i++) {
-        mono[i] /= audio.numberOfChannels;
-      }
-    }
-    return mono;
+    return this.decoder.decodificarMono(
+      { relativePath: item.relativePath, directory: 'data' },
+      TAXA_AMOSTRAGEM,
+    );
   }
 
-  private async lerBytes(item: AudioItem): Promise<ArrayBuffer> {
-    if (Capacitor.getPlatform() === 'web') {
-      const binary = atob(await this.fs.readFileAsBase64(item.relativePath, 'data'));
-      return Uint8Array.from(binary, (c) => c.charCodeAt(0)).buffer;
-    }
-    const uri = await this.repository.getFileUri(item);
-    const resposta = await fetch(Capacitor.convertFileSrc(uri));
-    return resposta.arrayBuffer();
+  /** Falso se o áudio foi excluído ou teve o arquivo trocado durante a transcrição. */
+  private aindaValido(item: AudioItem): boolean {
+    return this.repository.getById(item.id)?.relativePath === item.relativePath;
   }
 }

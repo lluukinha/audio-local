@@ -8,6 +8,7 @@ import {
   resolveAudioExtension,
 } from '../../shared/utils/file-name.utils';
 import { createUuid } from '../../shared/utils/uuid.util';
+import { encodeWav } from '../../shared/utils/wav.util';
 import type {
   AudioLocalNativePlugin,
   FreeDiskSpaceResult,
@@ -18,6 +19,7 @@ import type {
   SaveCopyOptions,
   SaveCopyResult,
   TempAudioFile,
+  TrimAudioOptions,
 } from './audio-local-native.definitions';
 
 interface ActiveRecording {
@@ -136,6 +138,30 @@ export class AudioLocalNativeWeb extends WebPlugin implements AudioLocalNativePl
     } finally {
       active.stream.getTracks().forEach((track) => track.stop());
     }
+  }
+
+  async trimAudio(options: TrimAudioOptions): Promise<RecordingResult> {
+    const read = await Filesystem.readFile({
+      path: options.relativePath,
+      directory: options.directory === 'data' ? Directory.Data : Directory.Cache,
+    });
+    const blob = read.data instanceof Blob ? read.data : this.base64ToBlob(read.data, '');
+    const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await blob.arrayBuffer());
+    const start = Math.floor((options.startMs / 1000) * audio.sampleRate);
+    const end = Math.min(audio.length, Math.ceil((options.endMs / 1000) * audio.sampleRate));
+    const channels = Array.from({ length: audio.numberOfChannels }, (_, i) =>
+      audio.getChannelData(i).subarray(start, end),
+    );
+    const wav = encodeWav(channels, audio.sampleRate);
+    const relativePath = `incoming/${createUuid()}.wav`;
+    await this.writeBlobToCache(relativePath, wav);
+    return {
+      relativePath,
+      mimeType: 'audio/wav',
+      extension: 'wav',
+      sizeBytes: wav.size,
+      durationMs: Math.round(((end - start) / audio.sampleRate) * 1000),
+    };
   }
 
   async saveCopy(options: SaveCopyOptions): Promise<SaveCopyResult> {

@@ -41,6 +41,15 @@ export interface RecordingResult {
   durationMs: number;
 }
 
+export interface TrimAudioOptions {
+  relativePath: string;
+  /** "data" para áudios da biblioteca; "cache" para temporários. */
+  directory: 'data' | 'cache';
+  /** Milissegundos inteiros. */
+  startMs: number;
+  endMs: number;
+}
+
 export interface SaveCopyOptions {
   /** Caminho relativo ao diretório de dados privado (Directory.Data). */
   relativePath: string;
@@ -72,6 +81,9 @@ export interface AudioLocalNativePlugin {
   startRecording(): Promise<void>;
   stopRecording(): Promise<RecordingResult>;
   discardRecording(): Promise<void>;
+
+  /** Grava o trecho em um novo arquivo no cache; a origem não é alterada. */
+  trimAudio(options: TrimAudioOptions): Promise<RecordingResult>;
 
   /** Exporta uma cópia via seletor de destino do sistema (SAF / UIDocumentPicker). */
   saveCopy(options: SaveCopyOptions): Promise<SaveCopyResult>;

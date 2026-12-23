@@ -11,6 +11,7 @@ import { AudioPlayerService } from '../../core/services/audio-player.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { IncomingShareService } from '../../core/services/incoming-share.service';
+import { AudioCropService, OpcoesDeCorte } from '../../shared/audio-crop/audio-crop.service';
 import { AudioCreatePage } from './audio-create.page';
 
 function buildAttached(overrides: Partial<AttachedAudio> = {}): AttachedAudio {
@@ -40,6 +41,8 @@ describe('AudioCreatePage', () => {
     info: jasmine.Spy;
   };
   let router: Router;
+  let painel: OpcoesDeCorte;
+  let cortar: jasmine.Spy;
 
   const itemSalvo: AudioItem = {
     id: 'novo-id',
@@ -86,6 +89,24 @@ describe('AudioCreatePage', () => {
           },
         },
         { provide: FeedbackService, useValue: feedbackStub },
+        {
+          provide: AudioCropService,
+          useValue: {
+            abrir: (opcoes: OpcoesDeCorte) => {
+              painel = opcoes;
+              return Promise.resolve();
+            },
+            cortar: (cortar = jasmine.createSpy('cortar').and.callFake((_arquivo, { startMs, endMs }) =>
+              Promise.resolve({
+                relativePath: `incoming/${startMs}-${endMs}.m4a`,
+                mimeType: 'audio/mp4',
+                extension: 'm4a',
+                sizeBytes: 40,
+                durationMs: endMs - startMs,
+              }),
+            )),
+          },
+        },
         { provide: ModalController, useValue: { create: jasmine.createSpy('create') } },
       ],
     }).compileComponents();
@@ -205,5 +226,70 @@ describe('AudioCreatePage', () => {
 
     expect(await component.confirmarSaida()).toBeFalse();
     expect(component.nome()).toBe('Rascunho');
+  });
+
+  describe('corte', () => {
+    const original = buildAttached({ durationMs: 10000 });
+
+    beforeEach(async () => {
+      component.nome.set('Recado');
+      component.anexo.set(original);
+      await component.cortar();
+      await painel.confirmar({ startMs: 1000, endMs: 4000 });
+    });
+
+    it('anexa o trecho e guarda o áudio inteiro até salvar', async () => {
+      expect(component.anexo()).toEqual({
+        tempRelativePath: 'incoming/1000-4000.m4a',
+        originalFileName: 'mensagem.m4a',
+        mimeType: 'audio/mp4',
+        extension: 'm4a',
+        sizeBytes: 40,
+        durationMs: 3000,
+        source: 'file-picker',
+      });
+      expect(repositoryStub.deleteTempFile).not.toHaveBeenCalled();
+
+      await component.salvar();
+      expect(repositoryStub.saveAudio.calls.mostRecent().args[0].attached.durationMs).toBe(3000);
+      expect(repositoryStub.deleteTempFile).toHaveBeenCalledOnceWith(original.tempRelativePath);
+    });
+
+    it('corta de novo sempre a partir do áudio inteiro', async () => {
+      await component.cortar();
+      expect(painel.arquivo.relativePath).toBe(original.tempRelativePath);
+      expect(painel.intervalo).toEqual({ startMs: 1000, endMs: 4000 });
+
+      await painel.confirmar({ startMs: 500, endMs: 9000 });
+      expect(cortar.calls.mostRecent().args[0].relativePath).toBe(original.tempRelativePath);
+      expect(repositoryStub.deleteTempFile).toHaveBeenCalledOnceWith('incoming/1000-4000.m4a');
+    });
+
+    it('volta ao áudio inteiro', async () => {
+      await component.cortar();
+      await painel.confirmar(null);
+      expect(component.anexo()).toBe(original);
+      expect(component.corte()).toBeNull();
+      expect(repositoryStub.deleteTempFile).toHaveBeenCalledOnceWith('incoming/1000-4000.m4a');
+    });
+
+    it('apaga o trecho e o original ao remover o arquivo', async () => {
+      await component.removerArquivo();
+      expect(repositoryStub.deleteTempFile.calls.allArgs().flat()).toEqual([
+        'incoming/1000-4000.m4a',
+        original.tempRelativePath,
+      ]);
+      expect(component.corte()).toBeNull();
+    });
+
+    it('não troca um áudio recebido enquanto o painel estava aberto', async () => {
+      const recebido = buildAttached({ tempRelativePath: 'incoming/outro.mp3' });
+      await component.cortar();
+      component.corte.set(null);
+      component.anexo.set(recebido);
+      await painel.confirmar({ startMs: 0, endMs: 2000 });
+      expect(component.anexo()).toBe(recebido);
+      expect(repositoryStub.deleteTempFile).toHaveBeenCalledOnceWith('incoming/0-2000.m4a');
+    });
   });
 });

@@ -224,6 +224,71 @@ describe('AudioRepositoryService', () => {
     });
   });
 
+  describe('troca do arquivo (corte)', () => {
+    const item = buildStoredItem({ transcription: 'Texto antigo' });
+    const trecho = buildAttached({
+      tempRelativePath: 'incoming/trecho.m4a',
+      originalFileName: 'mensagem.m4a',
+      mimeType: 'audio/mp4',
+      extension: 'm4a',
+      durationMs: 900,
+    });
+
+    beforeEach(() => {
+      fake.seed('data', INDEX_PATH, JSON.stringify({ schemaVersion: 1, items: [item] }));
+      fake.seed('data', item.relativePath, 'audio inteiro');
+      fake.seed('cache', trecho.tempRelativePath, 'trecho');
+    });
+
+    it('mantém nome, data e origem, troca o arquivo e descarta a transcrição', async () => {
+      const novo = await repository.replaceAudioFile(item.id, trecho);
+
+      expect(novo).toEqual({
+        id: item.id,
+        name: item.name,
+        addedAt: item.addedAt,
+        source: item.source,
+        originalFileName: 'mensagem.m4a',
+        storedFileName: novo.storedFileName,
+        relativePath: `${FILES_DIR}/${novo.storedFileName}`,
+        mimeType: 'audio/mp4',
+        extension: 'm4a',
+        sizeBytes: 6,
+        durationMs: 900,
+      });
+      expect(fake.read('data', novo.relativePath)).toBe('trecho');
+      expect(await fake.listFiles(FILES_DIR, 'data')).toEqual([novo.storedFileName]);
+      expect(fake.has('cache', trecho.tempRelativePath)).toBeFalse();
+      expect(fake.read('data', BACKUP_PATH)).not.toContain(item.storedFileName);
+
+      const reiniciado = novaInstancia();
+      await reiniciado.init();
+      expect(reiniciado.items()).toEqual([novo]);
+    });
+
+    for (const [metodo, caminho] of [
+      ['copy', '.tmp-'],
+      ['writeTextFile', INDEX_TMP_PATH],
+      ['rename', INDEX_PATH],
+    ]) {
+      it(`preserva o áudio original quando falha em ${metodo} (${caminho})`, async () => {
+        await repository.init();
+        fake.failOn(metodo, caminho);
+        await expectAsync(repository.replaceAudioFile(item.id, trecho)).toBeRejectedWithError(
+          AudioError,
+          MENSAGENS.salvarFalhou,
+        );
+        expect(repository.items()).toEqual([item]);
+        expect(fake.read('data', item.relativePath)).toBe('audio inteiro');
+        expect(await fake.listFiles(FILES_DIR, 'data')).toEqual([item.storedFileName]);
+        // Ao reabrir, o áudio original continua na biblioteca.
+        const reiniciado = novaInstancia();
+        await reiniciado.init();
+        expect(reiniciado.items()).toEqual([item]);
+      });
+    }
+  });
+
   describe('transcrição', () => {
     const item = buildStoredItem();
 
