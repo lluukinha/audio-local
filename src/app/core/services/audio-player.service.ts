@@ -2,6 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 
 import { AudioError } from '../errors/audio-error';
+import { MENSAGENS } from '../i18n/mensagens';
 import { AppDirectory, FilesystemService } from './filesystem.service';
 
 export interface PlaybackSource {
@@ -75,7 +76,7 @@ export class AudioPlayerService {
     if (this.audio && this.stateSignal().status === 'playing') {
       this.audio.pause();
       this.stateSignal.update((s) => ({ ...s, status: 'paused' }));
-      this.announcementSignal.set('Reprodução pausada');
+      this.announcementSignal.set(MENSAGENS.reproducaoPausada);
     }
   }
 
@@ -107,7 +108,7 @@ export class AudioPlayerService {
     try {
       await this.audio.play();
       this.stateSignal.update((s) => ({ ...s, status: 'playing' }));
-      this.announcementSignal.set('Reprodução retomada');
+      this.announcementSignal.set(MENSAGENS.reproducaoRetomada);
     } catch (error) {
       this.stop();
       throw new AudioError('PLAYBACK_FAILED', error);
@@ -157,7 +158,7 @@ export class AudioPlayerService {
       }
       // Ao terminar, volta ao início e libera os recursos.
       this.stop();
-      this.announcementSignal.set('Reprodução concluída');
+      this.announcementSignal.set(MENSAGENS.reproducaoConcluida);
     };
 
     audio.src = src;
@@ -171,7 +172,7 @@ export class AudioPlayerService {
 
     if (this.audio === audio) {
       this.stateSignal.update((s) => ({ ...s, status: 'playing' }));
-      this.announcementSignal.set('Reprodução iniciada');
+      this.announcementSignal.set(MENSAGENS.reproducaoIniciada);
     }
   }
 

@@ -1,7 +1,9 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-/** Formata bytes em unidades legíveis, com vírgula decimal (pt-BR). */
-@Pipe({ name: 'tamanhoArquivo' })
+import { idioma } from '../../core/i18n/mensagens';
+
+/** Formata bytes em unidades legíveis, com o separador decimal do idioma. */
+@Pipe({ name: 'tamanhoArquivo', pure: false })
 export class TamanhoArquivoPipe implements PipeTransform {
   transform(sizeBytes: number | null | undefined): string {
     if (sizeBytes === null || sizeBytes === undefined || !Number.isFinite(sizeBytes) || sizeBytes < 0) {
@@ -21,6 +23,6 @@ export class TamanhoArquivoPipe implements PipeTransform {
       unit = next;
     }
     const formatted = value >= 100 ? value.toFixed(0) : value.toFixed(1);
-    return `${formatted.replace('.', ',')} ${unit}`;
+    return `${idioma() === 'pt' ? formatted.replace('.', ',') : formatted} ${unit}`;
   }
 }

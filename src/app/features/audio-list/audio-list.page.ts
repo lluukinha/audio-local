@@ -13,7 +13,7 @@ import {
 } from '@ionic/angular/standalone';
 
 import { mensagemDeErro } from '../../core/errors/audio-error';
-import { MENSAGENS } from '../../core/i18n/mensagens';
+import { MensagemChave, MENSAGENS } from '../../core/i18n/mensagens';
 import { AudioItem } from '../../core/models/audio-item.model';
 import { AudioDeleteService } from '../../core/services/audio-delete.service';
 import { AudioExportService } from '../../core/services/audio-export.service';
@@ -62,12 +62,12 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
   readonly exportandoId = signal<string | null>(null);
   readonly excluindoId = signal<string | null>(null);
 
-  readonly opcoes: readonly { id: OpcaoId; rotulo: string }[] = [
-    { id: 'detalhes', rotulo: MENSAGENS.verDetalhes },
-    { id: 'renomear', rotulo: MENSAGENS.renomear },
-    { id: 'compartilhar', rotulo: MENSAGENS.compartilhar },
-    { id: 'salvar-copia', rotulo: MENSAGENS.salvarCopia },
-    { id: 'excluir', rotulo: MENSAGENS.excluir },
+  readonly opcoes: readonly { id: OpcaoId; rotulo: MensagemChave }[] = [
+    { id: 'detalhes', rotulo: 'verDetalhes' },
+    { id: 'renomear', rotulo: 'renomear' },
+    { id: 'compartilhar', rotulo: 'compartilhar' },
+    { id: 'salvar-copia', rotulo: 'salvarCopia' },
+    { id: 'excluir', rotulo: 'excluir' },
   ];
   readonly menuItem = signal<AudioItem | null>(null);
   readonly menuEvento = signal<Event | undefined>(undefined);

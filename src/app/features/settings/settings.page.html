@@ -16,6 +16,25 @@
       {{ msg.modoEscuro }}
     </ion-toggle>
   </section>
+
+  <section role="radiogroup" [attr.aria-label]="msg.idioma">
+    <h2>{{ msg.idioma }}</h2>
+    <div class="opcoes">
+      @for (idioma of idiomas; track idioma.valor) {
+        <label>
+          {{ idioma.nome }}
+          <input
+            type="radio"
+            name="idioma"
+            [value]="idioma.valor"
+            [checked]="language.idioma() === idioma.valor"
+            (change)="language.escolher(idioma.valor)"
+            [attr.data-testid]="'idioma-' + idioma.valor"
+          />
+        </label>
+      }
+    </div>
+  </section>
 </ion-content>
 
 <ion-footer class="ion-no-border">

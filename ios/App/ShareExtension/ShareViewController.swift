@@ -39,6 +39,12 @@ class ShareViewController: UIViewController {
     // Interface (simples, legível, em português)
     // ------------------------------------------------------------------
 
+    /// Português em aparelhos em português; inglês nos demais (mesma regra do app).
+    private static func texto(_ pt: String, _ en: String) -> String {
+        let idioma = Locale.preferredLanguages.first?.lowercased() ?? ""
+        return idioma == "pt" || idioma.hasPrefix("pt-") ? pt : en
+    }
+
     private func buildLayout() {
         view.backgroundColor = .systemBackground
 
@@ -47,7 +53,7 @@ class ShareViewController: UIViewController {
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textAlignment = .center
 
-        messageLabel.text = "Preparando o áudio…"
+        messageLabel.text = Self.texto("Preparando o áudio…", "Preparing the audio…")
         messageLabel.font = .preferredFont(forTextStyle: .body)
         messageLabel.adjustsFontForContentSizeCategory = true
         messageLabel.textAlignment = .center
@@ -55,7 +61,7 @@ class ShareViewController: UIViewController {
 
         activityIndicator.startAnimating()
 
-        doneButton.setTitle("Concluir", for: .normal)
+        doneButton.setTitle(Self.texto("Concluir", "Done"), for: .normal)
         doneButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
         doneButton.titleLabel?.adjustsFontForContentSizeCategory = true
         doneButton.isEnabled = false
@@ -105,8 +111,8 @@ class ShareViewController: UIViewController {
             let status = providers.isEmpty ? "invalid" : "multiple-files"
             writeManifest(["importId": importId, "status": status])
             let message = providers.isEmpty
-                ? "O conteúdo compartilhado não é um áudio válido."
-                : "Esta versão permite importar apenas um áudio por vez."
+                ? Self.texto("O conteúdo compartilhado não é um áudio válido.", "The shared content isn't a valid audio.")
+                : Self.texto("Esta versão permite importar apenas um áudio por vez.", "You can only import one audio at a time.")
             showResult(message)
             return
         }
@@ -117,7 +123,7 @@ class ShareViewController: UIViewController {
             }
             guard error == nil, let url = url else {
                 self.writeManifest(["importId": importId, "status": "invalid"])
-                self.showResult("Não foi possível ler este arquivo.")
+                self.showResult(Self.texto("Não foi possível ler este arquivo.", "This file couldn't be read."))
                 return
             }
             // A URL só é válida dentro deste callback: copiar imediatamente.
@@ -129,14 +135,14 @@ class ShareViewController: UIViewController {
         let manager = FileManager.default
         guard let container = manager.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupId) else {
             writeManifest(["importId": importId, "status": "invalid"])
-            showResult("Não foi possível preparar o áudio. Verifique a instalação do aplicativo.")
+            showResult(Self.texto("Não foi possível preparar o áudio. Verifique a instalação do aplicativo.", "The audio couldn't be prepared. Check that the app is installed correctly."))
             return
         }
 
         let originalName = url.lastPathComponent
         guard let ext = resolveAudioExtension(fileName: originalName) else {
             writeManifest(["importId": importId, "status": "invalid"])
-            showResult("O arquivo compartilhado não é um áudio válido.")
+            showResult(Self.texto("O arquivo compartilhado não é um áudio válido.", "The shared file isn't a valid audio."))
             return
         }
 
@@ -152,7 +158,7 @@ class ShareViewController: UIViewController {
             guard sizeBytes > 0 else {
                 try? manager.removeItem(at: destination)
                 writeManifest(["importId": importId, "status": "invalid"])
-                showResult("Não foi possível ler este arquivo.")
+                showResult(Self.texto("Não foi possível ler este arquivo.", "This file couldn't be read."))
                 return
             }
 
@@ -171,10 +177,10 @@ class ShareViewController: UIViewController {
                 manifest["durationMs"] = NSNull()
             }
             writeManifest(manifest)
-            showResult("Áudio preparado! Abra o AudioLocal para revisar o nome e salvar.")
+            showResult(Self.texto("Áudio preparado! Abra o AudioLocal para revisar o nome e salvar.", "Audio ready! Open AudioLocal to check the name and save it."))
         } catch {
             writeManifest(["importId": importId, "status": "invalid"])
-            showResult("Não foi possível preparar o áudio.")
+            showResult(Self.texto("Não foi possível preparar o áudio.", "The audio couldn't be prepared."))
         }
     }
 

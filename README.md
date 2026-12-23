@@ -122,7 +122,7 @@ src/app/
   core/
     models/          audio-item.model.ts, audio-library-index.model.ts
     errors/          audio-error.ts
-    i18n/            mensagens.ts (todas as mensagens pt-BR centralizadas)
+    i18n/            mensagens.{pt,en}.ts (textos por idioma) + mensagens.ts (idioma atual)
     native/          audio-local-native.{definitions,web}.ts + registro/token
     services/        audio-repository, audio-player, audio-recorder,
                      audio-file-picker, incoming-share, audio-share,
@@ -289,14 +289,14 @@ npm test                                        # modo watch (Chrome)
 npx ng test --watch=false --browsers=ChromeHeadless   # execução única
 ```
 
-134 testes (unitários + componentes) cobrem: validação de nome, sanitização de
+139 testes (unitários + componentes) cobrem: validação de nome, sanitização de
 exportação, UUID/nome interno, ordenação por data, leitura/escrita do índice,
 recuperação por backup, rollback do salvamento, detecção de arquivo ausente,
 reconciliação, normalização de importações, deduplicação de eventos, estado do
 player, reprodução única, estados da lista, validação do cadastro, botão salvar
 desabilitado, alternância Reproduzir/Pausar, navegação, ID
 inexistente, renomeação,
-exclusão e tema claro/escuro.
+exclusão, tema claro/escuro e idioma.
 
 ## 11. Geração de builds
 

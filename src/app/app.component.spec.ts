@@ -8,6 +8,7 @@ import { AudioPlayerService } from './core/services/audio-player.service';
 import { AudioRecorderService } from './core/services/audio-recorder.service';
 import { AudioRepositoryService } from './core/services/audio-repository.service';
 import { IncomingShareService } from './core/services/incoming-share.service';
+import { LanguageService } from './core/services/language.service';
 
 describe('AppComponent', () => {
   let repositoryStub: { init: jasmine.Spy; cleanupTempFiles: jasmine.Spy };
@@ -29,6 +30,8 @@ describe('AppComponent', () => {
         provideIonicAngular(),
         provideRouter([]),
         { provide: AudioRepositoryService, useValue: repositoryStub },
+        // O idioma é global: fixo aqui para não vazar o do navegador para outros testes.
+        { provide: LanguageService, useValue: { init: () => undefined } },
         { provide: IncomingShareService, useValue: incomingStub },
         {
           provide: AudioPlayerService,

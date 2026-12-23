@@ -8,7 +8,8 @@ import {
   ToggleCustomEvent,
 } from '@ionic/angular/standalone';
 
-import { MENSAGENS } from '../../core/i18n/mensagens';
+import { Idioma, MENSAGENS } from '../../core/i18n/mensagens';
+import { LanguageService } from '../../core/services/language.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { BottomNavComponent } from '../../shared/components/bottom-nav.component';
 
@@ -20,7 +21,14 @@ import { BottomNavComponent } from '../../shared/components/bottom-nav.component
 })
 export class SettingsPage {
   readonly theme = inject(ThemeService);
+  readonly language = inject(LanguageService);
   readonly msg = MENSAGENS;
+
+  /** Cada idioma aparece no próprio idioma, para ser reconhecido por quem o fala. */
+  readonly idiomas: readonly { valor: Idioma; nome: string }[] = [
+    { valor: 'pt', nome: 'Português' },
+    { valor: 'en', nome: 'English' },
+  ];
 
   mudarTema(event: ToggleCustomEvent): void {
     this.theme.escolher(event.detail.checked ? 'escuro' : 'claro');

@@ -1,119 +1,27 @@
+import { signal } from '@angular/core';
+
+import { TEXTOS_EN } from './mensagens.en';
+import { MensagemChave, Textos, TEXTOS_PT } from './mensagens.pt';
+
+export type { MensagemChave } from './mensagens.pt';
+export type Idioma = 'pt' | 'en';
+
+const TEXTOS: Record<Idioma, Textos> = { pt: TEXTOS_PT, en: TEXTOS_EN };
+
+const idiomaSignal = signal<Idioma>('pt');
+
+/** Idioma em uso. Quem decide o valor é o LanguageService. */
+export const idioma = idiomaSignal.asReadonly();
+
+export function definirIdioma(novo: Idioma): void {
+  idiomaSignal.set(novo);
+}
+
 /**
- * Todas as mensagens exibidas ao usuário, centralizadas e em português do Brasil.
+ * Textos exibidos ao usuário, sempre no idioma atual. Cada leitura consulta o
+ * signal, então as telas se atualizam sozinhas ao trocar de idioma. Por isso,
+ * não guarde um texto em constante: guarde a chave e leia na hora de exibir.
  */
-export const MENSAGENS = {
-  // Erros exigidos pela especificação
-  nomeObrigatorio: 'Informe um nome para o áudio.',
-  arquivoObrigatorio: 'Selecione ou grave um áudio.',
-  leituraFalhou: 'Não foi possível ler este arquivo.',
-  arquivoInvalido: 'O arquivo selecionado não é um áudio válido.',
-  formatoNaoSuportado: 'Este formato de áudio não é suportado.',
-  permissaoMicrofoneNegada: 'A permissão do microfone foi negada.',
-  semEspaco: 'Não há espaço suficiente para salvar o áudio.',
-  salvarFalhou: 'Não foi possível salvar o áudio.',
-  reproduzirFalhou: 'Não foi possível reproduzir o áudio.',
-  compartilharFalhou: 'Não foi possível compartilhar o áudio.',
-  renomearFalhou: 'Não foi possível renomear o áudio.',
-  excluirFalhou: 'Não foi possível excluir o áudio.',
-  salvarCopiaFalhou: 'Não foi possível salvar a cópia.',
-  arquivoOriginalNaoEncontrado: 'O arquivo original não foi encontrado.',
-  apenasUmAudio: 'Esta versão permite importar apenas um áudio por vez.',
-  audioNaoEncontrado: 'Áudio não encontrado.',
-  dadosLocaisFalharam: 'Os dados locais não puderam ser carregados.',
-
-  // Erros complementares
-  formatoNaoReproduzivel: 'Este formato de áudio não pode ser reproduzido neste dispositivo.',
-  nomeMuitoLongo: 'O nome pode ter no máximo 100 caracteres.',
-  gravacaoEmAndamento: 'Já existe uma gravação em andamento.',
-  gravacaoFalhou: 'Não foi possível concluir a gravação.',
-  gravacaoInterrompida: 'A gravação foi interrompida pelo sistema. Você pode usar o trecho gravado ou descartá-lo.',
-
-  // Sucesso e informações
-  audioSalvo: 'Áudio salvo com sucesso.',
-  audioRenomeado: 'Áudio renomeado com sucesso.',
-  audioExcluido: 'Áudio excluído com sucesso.',
-  copiaSalva: 'Cópia salva com sucesso.',
-  audioRecebido: 'Áudio recebido. Revise o nome e salve.',
-
-  // Confirmações
-  descartarTitulo: 'Descartar alterações?',
-  descartarTexto: 'O áudio anexado e o nome informado serão perdidos.',
-  descartarConfirmar: 'Descartar',
-  continuarEditando: 'Continuar editando',
-  substituirTitulo: 'Substituir arquivo?',
-  substituirTexto: 'Já existe um áudio anexado. Deseja substituí-lo pelo novo arquivo?',
-  substituirConfirmar: 'Substituir',
-  renomearTitulo: 'Renomear áudio',
-  excluirTitulo: 'Excluir áudio?',
-  excluirTexto: 'será excluído definitivamente deste aplicativo. Esta ação não pode ser desfeita.',
-  cancelar: 'Cancelar',
-
-  // Permissão do microfone
-  microfonePermissaoTitulo: 'Permissão do microfone',
-  microfonePermissaoTexto:
-    'Para gravar, permita o acesso ao microfone nas configurações do sistema.',
-  abrirConfiguracoes: 'Abrir configurações',
-
-  // Rótulos gerais
-  meusAudios: 'Meus áudios',
-  adicionarAudio: 'Adicionar áudio',
-  adicionarPrimeiroAudio: 'Adicionar primeiro áudio',
-  nenhumAudioSalvo: 'Nenhum áudio salvo',
-  nenhumAudioSalvoDetalhe: 'Grave, selecione ou compartilhe um áudio com este aplicativo.',
-  reproduzir: 'Reproduzir',
-  pausar: 'Pausar',
-  compartilhar: 'Compartilhar',
-  salvarCopia: 'Salvar cópia',
-  excluir: 'Excluir',
-  renomear: 'Renomear',
-  salvar: 'Salvar',
-  verDetalhes: 'Ver detalhes',
-  navegacao: 'Navegação principal',
-  configuracoes: 'Configurações',
-  aparencia: 'Aparência',
-  modoEscuro: 'Modo escuro',
-  maisOpcoes: 'Mais opções',
-  salvarAudio: 'Salvar áudio',
-  gravarAudio: 'Gravar áudio',
-  selecionarArquivo: 'Selecionar arquivo',
-  removerArquivo: 'Remover arquivo',
-  nomeDoAudio: 'Nome do áudio',
-  voltar: 'Voltar',
-  voltarParaLista: 'Voltar para a lista',
-
-  reproduzindo: 'Reproduzindo',
-  pausado: 'Pausado',
-  carregando: 'Carregando…',
-  salvando: 'Salvando…',
-  contagemUm: 'áudio',
-  contagemVarios: 'áudios',
-  listaDeAudios: 'Lista de áudios',
-  detalhesDoAudio: 'Detalhes do áudio',
-  dataDeAdicao: 'Data de adição',
-  nomeOriginal: 'Nome original do arquivo',
-  duracao: 'Duração',
-  tamanho: 'Tamanho',
-  origem: 'Origem',
-  exemploDeNome: 'Ex.: Recado da vovó',
-  arquivoAnexado: 'Arquivo anexado',
-  semAnexo: 'Nenhum arquivo anexado. Grave um áudio ou selecione um arquivo do dispositivo.',
-
-  // Gravação
-  gravando: 'Gravando…',
-  aguardandoPermissao: 'Aguardando permissão…',
-  finalizando: 'Finalizando…',
-  gravacaoPronta: 'Gravação pronta.',
-  toqueParaGravar: 'Toque em “Iniciar” para gravar.',
-  gravacaoTitulo: 'Gravar áudio',
-  iniciar: 'Iniciar',
-  parar: 'Parar',
-  usarGravacao: 'Usar gravação',
-  descartarGravacao: 'Descartar',
-
-  // Origem do áudio
-  origemGravacao: 'Gravação feita no aplicativo',
-  origemArquivo: 'Arquivo selecionado no dispositivo',
-  origemCompartilhamento: 'Recebido por compartilhamento',
-} as const;
-
-export type MensagemChave = keyof typeof MENSAGENS;
+export const MENSAGENS: Readonly<Textos> = new Proxy<Textos>(TEXTOS_PT, {
+  get: (_alvo, chave) => TEXTOS[idiomaSignal()][chave as MensagemChave],
+});

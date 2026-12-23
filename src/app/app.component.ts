@@ -28,6 +28,7 @@ import { AudioPlayerService } from './core/services/audio-player.service';
 import { AudioRecorderService } from './core/services/audio-recorder.service';
 import { AudioRepositoryService } from './core/services/audio-repository.service';
 import { IncomingShareService } from './core/services/incoming-share.service';
+import { LanguageService } from './core/services/language.service';
 import { ThemeService } from './core/services/theme.service';
 
 @Component({
@@ -39,6 +40,7 @@ export class AppComponent implements OnInit {
   private readonly repository = inject(AudioRepositoryService);
   private readonly incomingShare = inject(IncomingShareService);
   private readonly player = inject(AudioPlayerService);
+  private readonly language = inject(LanguageService);
   private readonly theme = inject(ThemeService);
   private readonly recorder = inject(AudioRecorderService);
 
@@ -70,6 +72,7 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.language.init();
     this.theme.init();
     void this.bootstrap();
   }

@@ -90,6 +90,9 @@ Marque cada item ao concluir.
   volta ao reabrir o app.
 - [ ] Cancelar o seletor de arquivo, o compartilhamento e o "Salvar cópia" não
   mostra mensagens de erro.
+- [ ] Na primeira abertura, o app aparece em português se o aparelho estiver em
+  português e em inglês nos demais idiomas. Escolher um idioma em Configurações
+  muda as telas na hora e permanece ao reabrir o app.
 - [ ] O tema segue o sistema até o usuário mudar "Modo escuro" em Configurações; a
   escolha vale em todas as telas e permanece ao reabrir o app.
 - [ ] Nenhuma chamada de rede acontece (verifique com o app em modo avião durante

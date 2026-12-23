@@ -276,7 +276,7 @@ export class AudioCreatePage implements ViewWillLeave {
     const min = String(agora.getMinutes()).padStart(2, '0');
     return {
       tempRelativePath: resultado.relativePath,
-      originalFileName: `Gravação ${dd}-${mm}-${agora.getFullYear()} ${hh}h${min}.${resultado.extension}`,
+      originalFileName: `${MENSAGENS.gravacaoNomeArquivo} ${dd}-${mm}-${agora.getFullYear()} ${hh}h${min}.${resultado.extension}`,
       mimeType: resultado.mimeType,
       extension: resultado.extension,
       sizeBytes: resultado.sizeBytes,

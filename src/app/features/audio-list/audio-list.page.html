@@ -60,7 +60,7 @@
             class="opcoes"
             (click)="abrirMenu(item, $event)"
             aria-haspopup="menu"
-            [attr.aria-label]="msg.maisOpcoes + ' de ' + item.name"
+            [attr.aria-label]="msg.maisOpcoes + ' ' + msg.de + ' ' + item.name"
             [title]="msg.maisOpcoes"
             data-testid="botao-opcoes"
           >
@@ -79,7 +79,7 @@
         type="button"
         class="linha"
         (click)="abrirDetalhes(item)"
-        [attr.aria-label]="msg.verDetalhes + ' de ' + item.name"
+        [attr.aria-label]="msg.verDetalhes + ' ' + msg.de + ' ' + item.name"
         data-testid="tocador-detalhes"
       >
         <span class="nome">{{ item.name }}</span>
@@ -119,7 +119,7 @@
           (click)="escolher(opcao.id)"
           [attr.data-testid]="'opcao-' + opcao.id"
         >
-          {{ opcao.rotulo }}
+          {{ msg[opcao.rotulo] }}
         </button>
       }
     </div>
