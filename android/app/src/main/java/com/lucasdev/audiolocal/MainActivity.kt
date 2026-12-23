@@ -1,7 +1,7 @@
-package com.example.audiolocal
+package com.lucasdev.audiolocal
 
 import android.os.Bundle
-import com.example.audiolocal.plugin.AudioLocalNativePlugin
+import com.lucasdev.audiolocal.plugin.AudioLocalNativePlugin
 import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {

@@ -1,4 +1,4 @@
-package com.example.audiolocal.plugin
+package com.lucasdev.audiolocal.plugin
 
 import android.Manifest
 import android.app.Activity
@@ -76,7 +76,7 @@ class AudioLocalNativePlugin : Plugin() {
         private const val INCOMING_DIR = "incoming"
         private const val RECORDINGS_DIR = "recordings"
         private const val LIBRARY_FILES_PREFIX = "audio-library/files/"
-        private const val EXTRA_HANDLED = "com.example.audiolocal.SHARE_HANDLED"
+        private const val EXTRA_HANDLED = "com.lucasdev.audiolocal.SHARE_HANDLED"
         private const val COPY_BUFFER_BYTES = 64 * 1024
 
         private val AUDIO_EXTENSIONS = setOf(

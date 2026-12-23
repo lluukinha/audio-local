@@ -16,7 +16,7 @@ import UniformTypeIdentifiers
  */
 class ShareViewController: UIViewController {
 
-    private static let appGroupId = "group.com.example.audiolocal"
+    private static let appGroupId = "group.com.lucasdev.audiolocal"
     private static let manifestName = "pending-import.json"
     private static let incomingDirName = "incoming"
     private static let audioExtensions: Set<String> = [

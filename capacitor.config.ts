@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.example.audiolocal',
+  appId: 'com.lucasdev.audiolocal',
   appName: 'AudioLocal',
   webDir: 'www',
 };

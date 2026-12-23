@@ -35,7 +35,7 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         CAPPluginMethod(name: "requestPermissions", returnType: CAPPluginReturnPromise)
     ]
 
-    private static let appGroupId = "group.com.example.audiolocal"
+    private static let appGroupId = "group.com.lucasdev.audiolocal"
     private static let manifestName = "pending-import.json"
     private static let incomingDirName = "incoming"
     private static let recordingsDirName = "recordings"
@@ -45,7 +45,7 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         "webm", "amr", "3gp", "caf", "aiff", "aif", "wma", "mp4"
     ]
 
-    private let ioQueue = DispatchQueue(label: "com.example.audiolocal.io")
+    private let ioQueue = DispatchQueue(label: "com.lucasdev.audiolocal.io")
 
     private enum PickerMode {
         case pickAudio

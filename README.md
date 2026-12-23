@@ -8,7 +8,7 @@ arquivos), salve com um nome, reproduza, compartilhe e exporte cópias — tudo
 armazenado no sandbox privado do aplicativo, sem backend, sem conta, sem
 internet e sem coleta de dados.
 
-- **Identificador:** `com.example.audiolocal`
+- **Identificador:** `com.lucasdev.audiolocal`
 - **Rotas:** `/audios` (lista) · `/audios/novo` (cadastro) · `/audios/:id` (detalhes) · `/configuracoes`
 - **Dobráveis abertos e tablets:** lista e detalhes lado a lado (`LayoutService`, os dois
   lados da tela com 600 px ou mais); nesse caso `/audios/:id` abre em `/audios`
@@ -156,7 +156,7 @@ src/app/
     utils/           name-validation, file-name.utils, uuid, source-label
   testing/           fakes para testes (filesystem em memória, plugin falso)
 
-android/app/src/main/java/com/example/audiolocal/
+android/app/src/main/java/com/lucasdev/audiolocal/
   MainActivity.kt
   plugin/AudioLocalNativePlugin.kt
 
@@ -243,7 +243,7 @@ precisa ser criado no Xcode (targets não podem ser adicionados por CLI):
 1. **File → New → Target… → Share Extension**.
    - Product Name: `ShareExtension`
    - Language: Swift · Embed in Application: `App`
-   - Bundle Identifier resultante: `com.example.audiolocal.ShareExtension`
+   - Bundle Identifier resultante: `com.lucasdev.audiolocal.ShareExtension`
    - Não ative "Include UI Extension"/storyboard se oferecido.
 2. Apague os arquivos gerados pelo template (`ShareViewController.swift` e
    `MainInterface.storyboard`, se criado) **do target novo**.
@@ -259,9 +259,9 @@ precisa ser criado no Xcode (targets não podem ser adicionados por CLI):
 ### 7.2 Configurar o App Group (obrigatório para o compartilhamento)
 
 1. No portal da Apple (ou pelo próprio Xcode), registre o grupo
-   **`group.com.example.audiolocal`**.
+   **`group.com.lucasdev.audiolocal`**.
 2. No Xcode, target **App** → *Signing & Capabilities* → **+ Capability →
-   App Groups** → marque `group.com.example.audiolocal`
+   App Groups** → marque `group.com.lucasdev.audiolocal`
    (o arquivo `App/App.entitlements` já está referenciado no projeto).
 3. Repita no target **ShareExtension**, usando
    `ios/App/ShareExtension/ShareExtension.entitlements` como referência.
@@ -294,7 +294,7 @@ a fechamento do app e reinicialização do aparelho.
 
 **Android**
 
-1. App fechado (`adb shell am force-stop com.example.audiolocal`): compartilhe
+1. App fechado (`adb shell am force-stop com.lucasdev.audiolocal`): compartilhe
    um áudio do WhatsApp/Files → escolha "AudioLocal" → o app abre no cadastro
    com o arquivo anexado.
 2. App aberto/em segundo plano: repita — o evento chega por `onNewIntent`.

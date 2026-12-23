@@ -69,7 +69,7 @@ Marque cada item ao concluir.
   as três telas. Botões devem anunciar rótulos claros; mudanças de reprodução
   são anunciadas; erros de validação são lidos junto ao campo.
 - [ ] **19. Android: inicialização fria e onNewIntent** — Item 4 com o processo
-  morto (`adb shell am force-stop com.example.audiolocal` antes) e item 5 com o
+  morto (`adb shell am force-stop com.lucasdev.audiolocal` antes) e item 5 com o
   app em segundo plano. Ambos devem anexar o áudio exatamente uma vez (sem
   duplicar ao girar a tela em seguida).
 - [ ] **20. iOS: fluxo completo da Share Extension** — Compartilhe do app

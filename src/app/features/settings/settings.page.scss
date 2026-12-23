@@ -46,6 +46,20 @@ label {
   }
 }
 
+summary {
+  padding: 18px;
+  font-size: 1.08rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+details p {
+  margin: 0;
+  padding: 0 18px 18px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
 input {
   flex: none;
   width: 22px;

@@ -11,14 +11,14 @@ if (signingFile.exists()) {
 }
 
 android {
-    namespace = "com.example.audiolocal"
+    namespace = "com.lucasdev.audiolocal"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.example.audiolocal"
+        applicationId "com.lucasdev.audiolocal"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "1.3"
+        versionCode 5
+        versionName "1.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

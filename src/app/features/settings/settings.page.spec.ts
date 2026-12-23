@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 
+import { MENSAGENS } from '../../core/i18n/mensagens';
 import { LanguageService } from '../../core/services/language.service';
 import { Tema, ThemeService } from '../../core/services/theme.service';
 import { SettingsPage } from './settings.page';
@@ -34,5 +35,8 @@ describe('SettingsPage', () => {
     expect(radio('pt').checked).toBeTrue();
     radio('en').click();
     expect(language.escolher).toHaveBeenCalledOnceWith('en');
+
+    const politica = fixture.nativeElement.querySelector('[data-testid="politica"]');
+    expect(politica.textContent).toContain(MENSAGENS.politicaTexto);
   });
 });

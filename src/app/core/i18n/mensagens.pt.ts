@@ -111,6 +111,18 @@ export const TEXTOS_PT = {
   aparencia: 'Aparência',
   modoEscuro: 'Modo escuro',
   idioma: 'Idioma',
+  privacidade: 'Privacidade',
+  politicaDePrivacidade: 'Política de privacidade',
+  /** Mesmo texto da página pública exigida pelas lojas: ao mudar um, mude o outro. */
+  politicaTexto: [
+    'O AudioLocal guarda seus áudios no seu aparelho. O app não tem acesso à internet, não pede conta e não tem anúncios nem rastreamento. O desenvolvedor não recebe nenhum dado seu.',
+    'O que o app usa: o microfone, só enquanto você grava, e os arquivos de áudio que você escolhe ou compartilha com ele.',
+    'O que fica guardado: os áudios, os nomes, as datas, as transcrições e suas preferências de tema e idioma, na área privada do app. A transcrição é feita no próprio aparelho.',
+    'Backup: se o backup automático do seu aparelho estiver ligado, o sistema pode guardar uma cópia desses dados na sua conta do Google ou da Apple. Você controla isso nas configurações do aparelho.',
+    'Compartilhamento: um áudio só sai do app quando você toca em "Compartilhar" ou "Salvar cópia". Depois disso, valem as regras do app ou da pasta que você escolheu.',
+    'Como apagar: os dados ficam guardados até você excluir o áudio ou desinstalar o app. Cópias de backup são apagadas na sua conta do Google ou da Apple.',
+    'Dúvidas: use o e-mail de contato que aparece na página do AudioLocal na loja de aplicativos.',
+  ].join('\n\n'),
   maisOpcoes: 'Mais opções',
   salvarAudio: 'Salvar áudio',
   gravarAudio: 'Gravar áudio',
