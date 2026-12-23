@@ -23,6 +23,7 @@ import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
+import { TranscriptionService } from '../../core/services/transcription.service';
 import { AudioDatePipe } from '../../shared/pipes/audio-date.pipe';
 import { DuracaoPipe } from '../../shared/pipes/duration.pipe';
 import { TamanhoArquivoPipe } from '../../shared/pipes/file-size.pipe';
@@ -53,6 +54,7 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
   private readonly deleteService = inject(AudioDeleteService);
   private readonly renameService = inject(AudioRenameService);
   private readonly exportService = inject(AudioExportService);
+  private readonly transcriptionService = inject(TranscriptionService);
   private readonly feedback = inject(FeedbackService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -60,11 +62,21 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
   readonly msg = MENSAGENS;
   readonly origemLabel = origemLabel;
 
-  readonly item = signal<AudioItem | null>(null);
+  private readonly aberto = signal<AudioItem | null>(null);
+  /** Versão atual na biblioteca, para refletir um novo nome ou uma transcrição concluída. */
+  readonly item = computed<AudioItem | null>(() => {
+    const aberto = this.aberto();
+    return this.repository.items().find((item) => item.id === aberto?.id) ?? aberto;
+  });
   readonly carregando = signal(true);
   readonly naoEncontrado = signal(false);
   readonly exportando = signal(false);
   readonly excluindo = signal(false);
+
+  readonly transcrevendo = computed(() => {
+    const andamento = this.transcriptionService.andamento();
+    return andamento?.id === this.item()?.id ? andamento : null;
+  });
 
   readonly posicaoMs = computed(() => {
     const estado = this.player.state();
@@ -132,13 +144,40 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
       return;
     }
     try {
-      const renomeado = await this.renameService.promptAndRename(item);
-      if (renomeado) {
-        this.item.set(renomeado);
+      if (await this.renameService.promptAndRename(item)) {
         await this.feedback.success(MENSAGENS.audioRenomeado);
       }
     } catch (error) {
       await this.feedback.error(mensagemDeErro(error, 'RENAME_FAILED'));
+    }
+  }
+
+  async transcrever(): Promise<void> {
+    const item = this.item();
+    if (!item) {
+      return;
+    }
+    try {
+      await this.transcriptionService.transcrever(item);
+    } catch (error) {
+      await this.feedback.error(mensagemDeErro(error, 'TRANSCRIPTION_FAILED'));
+    }
+  }
+
+  porcentagem(fracao: number): string {
+    return `${Math.round(fracao * 100)}%`;
+  }
+
+  cancelarTranscricao(): void {
+    this.transcriptionService.cancelar();
+  }
+
+  async copiarTranscricao(texto: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(texto);
+      await this.feedback.success(MENSAGENS.textoCopiado);
+    } catch {
+      await this.feedback.error(MENSAGENS.copiarFalhou);
     }
   }
 
@@ -185,7 +224,7 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
     try {
       const encontrado = await this.repository.findById(id);
       if (encontrado) {
-        this.item.set(encontrado);
+        this.aberto.set(encontrado);
       } else {
         this.naoEncontrado.set(true);
       }

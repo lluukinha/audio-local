@@ -75,6 +75,14 @@ internet e sem coleta de dados.
    `INTERNET` foi removida do Android e a única permissão solicitada é a do
    microfone, em tempo de execução, ao iniciar uma gravação.
 
+7. **Transcrição no aparelho** — o `TranscriptionService` decodifica o áudio para
+   mono em 16 kHz e o entrega a um Web Worker, que roda o Whisper Base sem rede.
+   O áudio é cortado nas pausas, em trechos de até 30 s; o idioma é detectado no
+   primeiro trecho com fala; trechos de silêncio, música ou ruído são ignorados.
+   O texto fica no campo `transcription` do índice. Uma transcrição por vez, de
+   áudios de até 1 hora. O modelo e o runtime (cerca de 95 MB) ficam em
+   `src/assets/transcricao/`, fora do git, e vão dentro do app.
+
 ### Estrutura de armazenamento
 
 ```
@@ -108,6 +116,7 @@ pendente). Datas são armazenadas em UTC ISO 8601 e exibidas no fuso local em
 | `@capacitor/app` | 8.1.x | Ciclo de vida (voltar ao primeiro plano → verificar importação pendente; segundo plano → pausar/parar). |
 | `@capacitor/haptics` | 8.0.x | Feedback tátil nas ações principais. |
 | `@capacitor/keyboard`, `@capacitor/status-bar` | 8.x | Instalados pelo template Ionic; comportamento padrão de teclado/status bar. |
+| `@huggingface/transformers` | 4.3.2 | Transcrição no aparelho com o Whisper Base (ONNX/WebAssembly), dentro de um Web Worker. |
 | Plugin local `AudioLocalNative` | (no app) | Compartilhamento recebido, gravação M4A/AAC, seletor de áudio, salvar cópia, espaço livre, abrir configurações. Sem dependência de terceiros. |
 
 Sem Cordova, sem analytics, sem fontes/ícones remotos (Ionicons registrados
@@ -124,7 +133,8 @@ src/app/
     errors/          audio-error.ts
     i18n/            mensagens.{pt,en}.ts (textos por idioma) + mensagens.ts (idioma atual)
     native/          audio-local-native.{definitions,web}.ts + registro/token
-    services/        audio-repository, audio-player, audio-recorder,
+    transcription/   worker do Whisper, corte do áudio em trechos e mensagens
+    services/        transcription, audio-repository, audio-player, audio-recorder,
                      audio-file-picker, incoming-share, audio-share,
                      audio-export, feedback, filesystem (wrapper)
   features/
@@ -161,6 +171,12 @@ npx cap sync           # copia www/ e configura os projetos nativos
 O projeto foi criado com `ionic start` (template blank, `--type=angular-standalone`)
 e `npx cap add android` / `npx cap add ios` — os projetos nativos já estão no
 repositório; os comandos acima bastam após clonar.
+
+`npm start` e `npm run build` preparam antes os arquivos da transcrição: na primeira
+vez baixam o modelo (cerca de 80 MB, com versão e SHA-256 fixos) e copiam o runtime
+do `node_modules`. Ao usar `ng serve` ou `ng build` direto, rode antes
+`npm run transcricao:preparar`; sem esses arquivos o app funciona, mas "Transcrever"
+mostra um erro.
 
 ## 5. Execução web (apenas interface)
 
@@ -289,14 +305,15 @@ npm test                                        # modo watch (Chrome)
 npx ng test --watch=false --browsers=ChromeHeadless   # execução única
 ```
 
-139 testes (unitários + componentes) cobrem: validação de nome, sanitização de
+157 testes (unitários + componentes) cobrem: validação de nome, sanitização de
 exportação, UUID/nome interno, ordenação por data, leitura/escrita do índice,
 recuperação por backup, rollback do salvamento, detecção de arquivo ausente,
 reconciliação, normalização de importações, deduplicação de eventos, estado do
 player, reprodução única, estados da lista, validação do cadastro, botão salvar
 desabilitado, alternância Reproduzir/Pausar, navegação, ID
 inexistente, renomeação,
-exclusão, tema claro/escuro e idioma.
+exclusão, tema claro/escuro, idioma e transcrição (com um worker simulado; o modelo
+real só é exercitado no app).
 
 ## 11. Geração de builds
 
@@ -329,6 +346,10 @@ Antes de qualquer build nativo, rode `npm run build && npx cap sync`.
 - **Web é apenas demonstração da interface** — o shim IndexedDB do Filesystem é
   usado no navegador; nas plataformas nativas nenhum binário vai para
   localStorage/IndexedDB nem para o JSON (sem base64).
+- **Transcrição**: o WebView só permite uma thread de WebAssembly, então o tempo
+  depende do processador do aparelho. O texto pode conter erros, principalmente em
+  nomes próprios, ruído e fala sobreposta. Trocas de idioma no mesmo áudio não são
+  detectadas.
 - **Espaço em disco**: a checagem prévia usa margem de 1 MB e, além dela, toda
   falha de escrita é tratada com rollback e mensagem "Não há espaço suficiente
   para salvar o áudio."

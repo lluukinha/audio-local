@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, Signal, signal } from '@angular/core';
 
-import { AudioError } from '../errors/audio-error';
+import { AudioError, AudioErrorCode } from '../errors/audio-error';
 import { AttachedAudio, AudioItem } from '../models/audio-item.model';
 import {
   AUDIO_LIBRARY_SCHEMA_VERSION,
@@ -167,19 +167,21 @@ export class AudioRepositoryService {
     if (!item) {
       throw new AudioError('AUDIO_NOT_FOUND');
     }
-    this.savingInProgress = true;
-    try {
-      const renamed: AudioItem = { ...item, name: validation.value };
-      const newItems = this.itemsSignal().map((existing) => (existing.id === id ? renamed : existing));
-      await this.replaceIndex(newItems);
-      this.itemsSignal.set(newItems);
-      return renamed;
-    } catch (error) {
-      await this.fs.deleteFileIfExists(INDEX_TMP_PATH, 'data');
-      throw new AudioError(this.isNoSpaceError(error) ? 'NO_SPACE' : 'RENAME_FAILED', error);
-    } finally {
-      this.savingInProgress = false;
+    return this.updateItem({ ...item, name: validation.value }, 'RENAME_FAILED');
+  }
+
+  /** Grava (ou substitui) o texto transcrito de um áudio. */
+  async saveTranscription(id: string, transcription: string): Promise<AudioItem> {
+    await this.init();
+    // Espera em vez de falhar: a transcrição pode ter levado minutos.
+    while (this.savingInProgress) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
     }
+    const item = this.getById(id);
+    if (!item) {
+      throw new AudioError('AUDIO_NOT_FOUND');
+    }
+    return this.updateItem({ ...item, transcription }, 'TRANSCRIPTION_FAILED');
   }
 
   /** Remove temporários abandonados de cache/incoming e cache/recordings. */
@@ -390,6 +392,23 @@ export class AudioRepositoryService {
         throw error;
       }
       throw new AudioError(this.isNoSpaceError(error) ? 'NO_SPACE' : 'SAVE_FAILED', error);
+    }
+  }
+
+  private async updateItem(updated: AudioItem, errorCode: AudioErrorCode): Promise<AudioItem> {
+    this.savingInProgress = true;
+    try {
+      const newItems = this.itemsSignal().map((existing) =>
+        existing.id === updated.id ? updated : existing,
+      );
+      await this.replaceIndex(newItems);
+      this.itemsSignal.set(newItems);
+      return updated;
+    } catch (error) {
+      await this.fs.deleteFileIfExists(INDEX_TMP_PATH, 'data');
+      throw new AudioError(this.isNoSpaceError(error) ? 'NO_SPACE' : errorCode, error);
+    } finally {
+      this.savingInProgress = false;
     }
   }
 

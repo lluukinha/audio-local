@@ -224,6 +224,48 @@ describe('AudioRepositoryService', () => {
     });
   });
 
+  describe('transcrição', () => {
+    const item = buildStoredItem();
+
+    beforeEach(() => {
+      fake.seed('data', INDEX_PATH, JSON.stringify({ schemaVersion: 1, items: [item] }));
+      fake.seed('data', item.relativePath, 'x');
+    });
+
+    it('persiste o texto e o mantém ao renomear', async () => {
+      await repository.saveTranscription(item.id, 'Oi, vó.');
+      await repository.renameAudio(item.id, 'Novo nome');
+
+      const reiniciado = novaInstancia();
+      await reiniciado.init();
+      expect(reiniciado.items()).toEqual([
+        { ...item, name: 'Novo nome', transcription: 'Oi, vó.' },
+      ]);
+    });
+
+    it('espera outra gravação do índice terminar, sem perder nenhuma das duas', async () => {
+      await repository.init();
+      await Promise.all([
+        repository.renameAudio(item.id, 'Novo nome'),
+        repository.saveTranscription(item.id, 'Oi, vó.'),
+      ]);
+      expect(repository.getById(item.id)).toEqual({
+        ...item,
+        name: 'Novo nome',
+        transcription: 'Oi, vó.',
+      });
+    });
+
+    it('avisa quando a gravação falha e mantém o item como estava', async () => {
+      fake.failOn('writeTextFile', INDEX_TMP_PATH);
+      await expectAsync(repository.saveTranscription(item.id, 'Oi')).toBeRejectedWithError(
+        AudioError,
+        MENSAGENS.transcreverFalhou,
+      );
+      expect(repository.getById(item.id)).toEqual(item);
+    });
+  });
+
   describe('exclusão', () => {
     const a = buildStoredItem({ id: '4bf3a1de-0000-4000-8000-00000000000a' });
     const b = buildStoredItem({ id: '4bf3a1de-0000-4000-8000-00000000000b' });

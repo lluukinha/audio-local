@@ -37,6 +37,52 @@ h1 {
   }
 }
 
+.transcricao {
+  margin-bottom: 28px;
+
+  h2 {
+    margin: 0 0 10px;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0 0 14px;
+  }
+
+  .aviso,
+  .situacao {
+    color: var(--tinta-suave);
+  }
+
+  .texto {
+    line-height: 1.55;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .progresso {
+    margin-bottom: 14px;
+  }
+
+  .acoes {
+    margin: 0;
+  }
+}
+
+/* Pulsa o fundo, e não o preenchimento, para a barra não recuar no primeiro avanço. */
+.progresso.preparando {
+  background: var(--marca);
+  animation: pulsar 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulsar {
+  from {
+    opacity: 0.25;
+  }
+}
+
 dl {
   margin: 0;
   padding: 6px 20px;

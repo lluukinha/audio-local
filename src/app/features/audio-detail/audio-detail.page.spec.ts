@@ -14,6 +14,10 @@ import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
+import {
+  TranscricaoEmAndamento,
+  TranscriptionService,
+} from '../../core/services/transcription.service';
 import { AudioDetailPage } from './audio-detail.page';
 
 const ITEM: AudioItem = {
@@ -31,6 +35,18 @@ const ITEM: AudioItem = {
 };
 
 describe('AudioDetailPage', () => {
+  const itens = signal<AudioItem[]>([]);
+  const andamento = signal<TranscricaoEmAndamento | null>(null);
+  const transcrever = jasmine.createSpy('transcrever');
+  const cancelar = jasmine.createSpy('cancelar');
+
+  beforeEach(() => {
+    itens.set([ITEM]);
+    andamento.set(null);
+    transcrever.calls.reset();
+    transcrever.and.resolveTo(null);
+  });
+
   async function setup(routeId: string): Promise<ComponentFixture<AudioDetailPage>> {
     await TestBed.configureTestingModule({
       imports: [AudioDetailPage],
@@ -44,6 +60,7 @@ describe('AudioDetailPage', () => {
         {
           provide: AudioRepositoryService,
           useValue: {
+            items: itens,
             findById: (id: string) => Promise.resolve(id === ITEM.id ? ITEM : undefined),
           },
         },
@@ -64,9 +81,14 @@ describe('AudioDetailPage', () => {
         {
           provide: AudioRenameService,
           useValue: {
-            promptAndRename: () => Promise.resolve({ ...ITEM, name: 'Nome novo' }),
+            promptAndRename: () => {
+              const renomeado = { ...ITEM, name: 'Nome novo' };
+              itens.set([renomeado]);
+              return Promise.resolve(renomeado);
+            },
           },
         },
+        { provide: TranscriptionService, useValue: { andamento, transcrever, cancelar } },
         { provide: AudioExportService, useValue: { saveCopy: jasmine.createSpy('saveCopy') } },
         {
           provide: FeedbackService,
@@ -117,6 +139,56 @@ describe('AudioDetailPage', () => {
     fixture.detectChanges();
     const nome = fixture.debugElement.query(By.css('[data-testid="nome-audio"]'));
     expect(nome.nativeElement.textContent).toContain('Nome novo');
+  });
+
+  function elemento(fixture: ComponentFixture<AudioDetailPage>, id: string): HTMLElement | null {
+    return fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+  }
+
+  it('transcreve, mostra o progresso com opção de cancelar e exibe o texto', async () => {
+    const fixture = await setup('existe');
+    elemento(fixture, 'botao-transcrever')?.click();
+    expect(transcrever).toHaveBeenCalledOnceWith(ITEM);
+
+    andamento.set({ id: ITEM.id, fracao: 0.42, texto: 'Oi' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('42%');
+    expect(elemento(fixture, 'transcricao-parcial')?.textContent).toBe('Oi');
+    expect(elemento(fixture, 'botao-transcrever')).toBeNull();
+    elemento(fixture, 'botao-cancelar-transcricao')?.click();
+    expect(cancelar).toHaveBeenCalled();
+
+    andamento.set(null);
+    itens.set([{ ...ITEM, transcription: 'Oi, vó.' }]);
+    fixture.detectChanges();
+    expect(elemento(fixture, 'transcricao')?.textContent).toBe('Oi, vó.');
+  });
+
+  it('não mostra o progresso da transcrição de outro áudio', async () => {
+    const fixture = await setup('existe');
+    andamento.set({ id: 'outro', fracao: 0.5, texto: 'Texto alheio' });
+    fixture.detectChanges();
+    expect(elemento(fixture, 'transcricao-parcial')).toBeNull();
+  });
+
+  it('avisa quando a transcrição falha', async () => {
+    const fixture = await setup('existe');
+    transcrever.and.rejectWith(new AudioError('TRANSCRIPTION_EMPTY'));
+    await fixture.componentInstance.transcrever();
+    expect(TestBed.inject(FeedbackService).error).toHaveBeenCalledWith(MENSAGENS.transcricaoVazia);
+  });
+
+  it('copia o texto transcrito e avisa se não conseguir', async () => {
+    const fixture = await setup('existe');
+    const feedback = TestBed.inject(FeedbackService);
+    const copiar = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+    await fixture.componentInstance.copiarTranscricao('Oi');
+    expect(copiar).toHaveBeenCalledOnceWith('Oi');
+    expect(feedback.success).toHaveBeenCalledWith(MENSAGENS.textoCopiado);
+
+    copiar.and.rejectWith(new Error('negado'));
+    await fixture.componentInstance.copiarTranscricao('Oi');
+    expect(feedback.error).toHaveBeenCalledWith(MENSAGENS.copiarFalhou);
   });
 
   it('volta para a lista depois de excluir', async () => {

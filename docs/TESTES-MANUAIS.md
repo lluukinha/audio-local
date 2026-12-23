@@ -95,5 +95,12 @@ Marque cada item ao concluir.
   muda as telas na hora e permanece ao reabrir o app.
 - [ ] O tema segue o sistema até o usuário mudar "Modo escuro" em Configurações; a
   escolha vale em todas as telas e permanece ao reabrir o app.
+- [ ] Em modo avião, "Transcrever" nos detalhes mostra o progresso e depois o texto,
+  que continua lá ao reabrir o app. Teste um áudio em português e um em inglês, e
+  anote o tempo que levou em relação à duração do áudio.
+- [ ] "Cancelar" interrompe a transcrição; sair da tela não. Excluir o áudio durante a
+  transcrição não mostra erro nem traz o áudio de volta.
+- [ ] Transcreva um áudio de mais de 10 minutos e confira se o app não fecha por falta
+  de memória. "Copiar texto" cola o texto em outro app.
 - [ ] Nenhuma chamada de rede acontece (verifique com o app em modo avião durante
   todos os fluxos).

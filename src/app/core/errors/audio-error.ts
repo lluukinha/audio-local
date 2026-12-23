@@ -21,7 +21,11 @@ export type AudioErrorCode =
   | 'FILE_NOT_FOUND'
   | 'MULTIPLE_FILES'
   | 'AUDIO_NOT_FOUND'
-  | 'INDEX_LOAD_FAILED';
+  | 'INDEX_LOAD_FAILED'
+  | 'TRANSCRIPTION_FAILED'
+  | 'TRANSCRIPTION_EMPTY'
+  | 'TRANSCRIPTION_BUSY'
+  | 'TRANSCRIPTION_TOO_LONG';
 
 const USER_MESSAGES: Record<AudioErrorCode, MensagemChave> = {
   NAME_REQUIRED: 'nomeObrigatorio',
@@ -45,6 +49,10 @@ const USER_MESSAGES: Record<AudioErrorCode, MensagemChave> = {
   MULTIPLE_FILES: 'apenasUmAudio',
   AUDIO_NOT_FOUND: 'audioNaoEncontrado',
   INDEX_LOAD_FAILED: 'dadosLocaisFalharam',
+  TRANSCRIPTION_FAILED: 'transcreverFalhou',
+  TRANSCRIPTION_EMPTY: 'transcricaoVazia',
+  TRANSCRIPTION_BUSY: 'transcricaoOcupada',
+  TRANSCRIPTION_TOO_LONG: 'transcricaoLonga',
 };
 
 /**

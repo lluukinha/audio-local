@@ -12,6 +12,8 @@ export interface AudioItem {
   durationMs?: number;
   addedAt: string;
   source: AudioSource;
+  /** Texto gerado no aparelho, quando o usuário pede a transcrição. */
+  transcription?: string;
 }
 
 /**
@@ -55,6 +57,7 @@ export function isAudioItem(value: unknown): value is AudioItem {
       (typeof item['durationMs'] === 'number' && Number.isFinite(item['durationMs']))) &&
     typeof item['addedAt'] === 'string' &&
     !Number.isNaN(Date.parse(item['addedAt'])) &&
-    isAudioSource(item['source'])
+    isAudioSource(item['source']) &&
+    (item['transcription'] === undefined || typeof item['transcription'] === 'string')
   );
 }
