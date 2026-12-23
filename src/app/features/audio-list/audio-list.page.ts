@@ -22,10 +22,12 @@ import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
+import { LayoutService } from '../../core/services/layout.service';
 import { BottomNavComponent } from '../../shared/components/bottom-nav.component';
 import { AudioDatePipe } from '../../shared/pipes/audio-date.pipe';
 import { DuracaoPipe } from '../../shared/pipes/duration.pipe';
 import { buscarAudios } from '../../shared/utils/audio-search';
+import { AudioDetailPage } from '../audio-detail/audio-detail.page';
 
 type OpcaoId = 'detalhes' | 'renomear' | 'compartilhar' | 'salvar-copia' | 'excluir';
 
@@ -34,6 +36,7 @@ type OpcaoId = 'detalhes' | 'renomear' | 'compartilhar' | 'salvar-copia' | 'excl
   templateUrl: './audio-list.page.html',
   styleUrls: ['./audio-list.page.scss'],
   imports: [
+    AudioDetailPage,
     BottomNavComponent,
     IonContent,
     IonFooter,
@@ -55,6 +58,7 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
   private readonly exportService = inject(AudioExportService);
   private readonly feedback = inject(FeedbackService);
   private readonly router = inject(Router);
+  private readonly layout = inject(LayoutService);
 
   readonly msg = MENSAGENS;
   readonly itens = this.repository.items;
@@ -79,6 +83,18 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
   readonly ativo = computed(() => {
     const { key } = this.player.state();
     return this.itens().find((item) => item.id === key) ?? null;
+  });
+
+  /** Lista à esquerda e detalhes à direita, em dobráveis abertos. */
+  readonly dividido = computed(() => this.layout.dividido() && this.itens().length > 0);
+  readonly selecionado = computed(() => {
+    const id = this.layout.selecionadoId();
+    return this.dividido() ? (this.itens().find((item) => item.id === id) ?? null) : null;
+  });
+  /** Os detalhes ao lado já mostram a reprodução; a barra só aparece para outro áudio. */
+  readonly noTocador = computed(() => {
+    const ativo = this.ativo();
+    return ativo?.id === this.selecionado()?.id ? null : ativo;
   });
 
   private escolhaPendente: { opcao: OpcaoId; item: AudioItem } | null = null;
@@ -157,6 +173,10 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
   }
 
   abrirDetalhes(item: AudioItem): void {
+    this.layout.selecionar(item.id);
+    if (this.dividido()) {
+      return;
+    }
     this.manterReproducao = this.estaAtivo(item);
     void this.router.navigate(['/audios', item.id]);
   }
@@ -168,6 +188,12 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
   limparBusca(campo: HTMLInputElement): void {
     this.busca.set('');
     campo.focus();
+  }
+
+  /** Tocar na linha reproduz e, com a tela dividida, também mostra os detalhes ao lado. */
+  async tocarLinha(item: AudioItem): Promise<void> {
+    this.layout.selecionar(item.id);
+    await this.reproduzir(item);
   }
 
   adicionar(): void {

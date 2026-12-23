@@ -1,3 +1,8 @@
+/* Ao lado da lista não há barra superior: o nome alinha com o título da lista. */
+:host(.embutido) ion-content {
+  --padding-top: calc(16px + var(--ion-safe-area-top, 0px));
+}
+
 h1 {
   margin: 4px 0 28px;
   font-size: 1.9rem;

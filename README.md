@@ -10,6 +10,8 @@ internet e sem coleta de dados.
 
 - **Identificador:** `com.example.audiolocal`
 - **Rotas:** `/audios` (lista) · `/audios/novo` (cadastro) · `/audios/:id` (detalhes) · `/configuracoes`
+- **Dobráveis abertos e tablets:** lista e detalhes lado a lado (`LayoutService`, os dois
+  lados da tela com 600 px ou mais); nesse caso `/audios/:id` abre em `/audios`
 - **Especificação completa:** [`docs/ESPECIFICACAO.md`](docs/ESPECIFICACAO.md)
 - **Checklist de testes manuais:** [`docs/TESTES-MANUAIS.md`](docs/TESTES-MANUAIS.md)
 

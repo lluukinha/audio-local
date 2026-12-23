@@ -1,115 +1,133 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar>
-    <h1 class="titulo-pagina">{{ msg.meusAudios }}</h1>
-    @if (itens().length > 0) {
-      <p class="contagem" role="status">
-        {{ resultados().length }} {{ resultados().length === 1 ? msg.contagemUm : msg.contagemVarios }}
-      </p>
-      <div class="busca">
-        <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
-        <input
-          #campoBusca
-          type="search"
-          [value]="busca()"
-          (input)="onBusca($event)"
-          (keydown.enter)="campoBusca.blur()"
-          [placeholder]="msg.buscar"
-          [attr.aria-label]="msg.buscar"
-          autocomplete="off"
-          enterkeyhint="search"
-          data-testid="campo-busca"
-        />
-        @if (busca()) {
-          <button
-            type="button"
-            class="opcoes"
-            (click)="limparBusca(campoBusca)"
-            [attr.aria-label]="msg.limparBusca"
-            [title]="msg.limparBusca"
-            data-testid="botao-limpar-busca"
-          >
-            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
-          </button>
-        }
-      </div>
-    }
-  </ion-toolbar>
-</ion-header>
-
-<ion-content>
-  @if (erroCarregamento()) {
-    <div class="aviso-erro" role="alert">
-      <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
-      <p>{{ msg.dadosLocaisFalharam }}</p>
-    </div>
-  }
-
-  @if (carregando()) {
-    <div class="estado">
-      <ion-spinner aria-hidden="true"></ion-spinner>
-      <p>{{ msg.carregando }}</p>
-    </div>
-  } @else if (itens().length === 0) {
-    <div class="estado" data-testid="estado-vazio">
-      <h2>{{ msg.nenhumAudioSalvo }}</h2>
-      <p>{{ msg.nenhumAudioSalvoDetalhe }}</p>
-      <button type="button" class="btn principal" (click)="adicionar()" data-testid="botao-primeiro-audio">
-        <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
-        {{ msg.adicionarPrimeiroAudio }}
-      </button>
-    </div>
-  } @else if (resultados().length === 0) {
-    <div class="estado" data-testid="sem-resultados">
-      <h2>{{ msg.nenhumResultado }}</h2>
-      <p>{{ msg.nenhumResultadoDetalhe }}</p>
-    </div>
-  } @else {
-    <div role="list" [attr.aria-label]="msg.listaDeAudios">
-      @for (resultado of resultados(); track resultado.item.id) {
-        @let item = resultado.item;
-        <div role="listitem" class="audio" [class.ativo]="estaAtivo(item)" data-testid="item-audio">
-          @if (estaAtivo(item)) {
-            <span class="preenchimento" aria-hidden="true" [style.width.%]="progresso(item)"></span>
-          }
-          <button
-            type="button"
-            class="linha"
-            (click)="reproduzir(item)"
-            [attr.aria-label]="(estaReproduzindo(item) ? msg.pausar : msg.reproduzir) + ' ' + item.name"
-            [attr.aria-description]="item.durationMs | duracao"
-            data-testid="botao-reproduzir"
-          >
-            <span class="nome">{{ item.name }}</span>
-            <span class="data">{{ item.addedAt | audioDate }}</span>
-            @if (resultado.trecho) {
-              <span class="trecho" data-testid="trecho">{{ resultado.trecho }}</span>
+<div class="paineis">
+  <div class="painel">
+    <ion-header class="ion-no-border">
+      <ion-toolbar>
+        <h1 class="titulo-pagina">{{ msg.meusAudios }}</h1>
+        @if (itens().length > 0) {
+          <p class="contagem" role="status">
+            {{ resultados().length }} {{ resultados().length === 1 ? msg.contagemUm : msg.contagemVarios }}
+          </p>
+          <div class="busca">
+            <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+            <input
+              #campoBusca
+              type="search"
+              [value]="busca()"
+              (input)="onBusca($event)"
+              (keydown.enter)="campoBusca.blur()"
+              [placeholder]="msg.buscar"
+              [attr.aria-label]="msg.buscar"
+              autocomplete="off"
+              enterkeyhint="search"
+              data-testid="campo-busca"
+            />
+            @if (busca()) {
+              <button
+                type="button"
+                class="opcoes"
+                (click)="limparBusca(campoBusca)"
+                [attr.aria-label]="msg.limparBusca"
+                [title]="msg.limparBusca"
+                data-testid="botao-limpar-busca"
+              >
+                <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+              </button>
             }
-            <span class="tempo" data-testid="tempo">
-              @if (estaAtivo(item)) {
-                {{ posicaoMs() | duracao }} /
-              }
-              {{ item.durationMs | duracao }}
-            </span>
-          </button>
-          <button
-            type="button"
-            class="opcoes"
-            (click)="abrirMenu(item, $event)"
-            aria-haspopup="menu"
-            [attr.aria-label]="msg.maisOpcoes + ' ' + msg.de + ' ' + item.name"
-            [title]="msg.maisOpcoes"
-            data-testid="botao-opcoes"
-          >
-            <ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon>
-          </button>
+          </div>
+        }
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content>
+      @if (erroCarregamento()) {
+        <div class="aviso-erro" role="alert">
+          <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+          <p>{{ msg.dadosLocaisFalharam }}</p>
         </div>
       }
-    </div>
+
+      @if (carregando()) {
+        <div class="estado">
+          <ion-spinner aria-hidden="true"></ion-spinner>
+          <p>{{ msg.carregando }}</p>
+        </div>
+      } @else if (itens().length === 0) {
+        <div class="estado" data-testid="estado-vazio">
+          <h2>{{ msg.nenhumAudioSalvo }}</h2>
+          <p>{{ msg.nenhumAudioSalvoDetalhe }}</p>
+          <button type="button" class="btn principal" (click)="adicionar()" data-testid="botao-primeiro-audio">
+            <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+            {{ msg.adicionarPrimeiroAudio }}
+          </button>
+        </div>
+      } @else if (resultados().length === 0) {
+        <div class="estado" data-testid="sem-resultados">
+          <h2>{{ msg.nenhumResultado }}</h2>
+          <p>{{ msg.nenhumResultadoDetalhe }}</p>
+        </div>
+      } @else {
+        <div role="list" [attr.aria-label]="msg.listaDeAudios">
+          @for (resultado of resultados(); track resultado.item.id) {
+            @let item = resultado.item;
+            <div role="listitem" class="audio" [class.ativo]="estaAtivo(item)" [class.selecionado]="selecionado()?.id === item.id" data-testid="item-audio">
+              @if (estaAtivo(item)) {
+                <span class="preenchimento" aria-hidden="true" [style.width.%]="progresso(item)"></span>
+              }
+              <button
+                type="button"
+                class="linha"
+                (click)="tocarLinha(item)"
+                [attr.aria-current]="selecionado()?.id === item.id ? 'true' : null"
+                [attr.aria-label]="(estaReproduzindo(item) ? msg.pausar : msg.reproduzir) + ' ' + item.name"
+                [attr.aria-description]="item.durationMs | duracao"
+                data-testid="botao-reproduzir"
+              >
+                <span class="nome">{{ item.name }}</span>
+                <span class="data">{{ item.addedAt | audioDate }}</span>
+                @if (resultado.trecho) {
+                  <span class="trecho" data-testid="trecho">{{ resultado.trecho }}</span>
+                }
+                <span class="tempo" data-testid="tempo">
+                  @if (estaAtivo(item)) {
+                    {{ posicaoMs() | duracao }} /
+                  }
+                  {{ item.durationMs | duracao }}
+                </span>
+              </button>
+              <button
+                type="button"
+                class="opcoes"
+                (click)="abrirMenu(item, $event)"
+                aria-haspopup="menu"
+                [attr.aria-label]="msg.maisOpcoes + ' ' + msg.de + ' ' + item.name"
+                [title]="msg.maisOpcoes"
+                data-testid="botao-opcoes"
+              >
+                <ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon>
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </ion-content>
+  </div>
+
+  @if (dividido()) {
+    <section class="painel detalhes" [attr.aria-label]="msg.detalhesDoAudio" data-testid="painel-detalhes">
+      <!-- Recria os detalhes a cada áudio, para nada do anterior ficar na tela. -->
+      @for (audio of selecionado() ? [selecionado()!] : []; track audio.id) {
+        <app-audio-detail class="painel" [audioId]="audio.id" />
+      } @empty {
+        <div class="estado">
+          <p>{{ msg.escolhaUmAudio }}</p>
+        </div>
+      }
+    </section>
   }
-</ion-content>
+</div>
 
 <ion-footer class="ion-no-border">
-  @if (ativo(); as item) {
+  @if (noTocador(); as item) {
     <div class="tocador" data-testid="tocador">
       <button
         type="button"

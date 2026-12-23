@@ -120,6 +120,7 @@ export const TEXTOS_EN: Textos = {
   contagemVarios: 'audios',
   listaDeAudios: 'Audio list',
   detalhesDoAudio: 'Audio details',
+  escolhaUmAudio: 'Tap an audio to see its details here.',
   dataDeAdicao: 'Date added',
   nomeOriginal: 'Original file name',
   duracao: 'Duration',

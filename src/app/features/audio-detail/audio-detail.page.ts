@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonBackButton,
@@ -9,6 +9,7 @@ import {
   IonSpinner,
   IonTitle,
   IonToolbar,
+  NavController,
   ViewWillEnter,
   ViewWillLeave,
 } from '@ionic/angular/standalone';
@@ -23,6 +24,7 @@ import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
+import { LayoutService } from '../../core/services/layout.service';
 import { TranscriptionService } from '../../core/services/transcription.service';
 import { AudioCropService } from '../../shared/audio-crop/audio-crop.service';
 import { AudioDatePipe } from '../../shared/pipes/audio-date.pipe';
@@ -36,6 +38,7 @@ import { origemLabel } from '../../shared/utils/source-label';
   selector: 'app-audio-detail',
   templateUrl: './audio-detail.page.html',
   styleUrls: ['./audio-detail.page.scss'],
+  host: { '[class.embutido]': 'audioId() !== undefined' },
   imports: [
     IonBackButton,
     IonButtons,
@@ -50,7 +53,7 @@ import { origemLabel } from '../../shared/utils/source-label';
     TamanhoArquivoPipe,
   ],
 })
-export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
+export class AudioDetailPage implements OnInit, ViewWillEnter, ViewWillLeave {
   private readonly repository = inject(AudioRepositoryService);
   private readonly player = inject(AudioPlayerService);
   private readonly shareService = inject(AudioShareService);
@@ -62,6 +65,11 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
   private readonly feedback = inject(FeedbackService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly nav = inject(NavController);
+  private readonly layout = inject(LayoutService);
+
+  /** Informado quando os detalhes aparecem ao lado da lista; sem ele, vale o id da rota. */
+  readonly audioId = input<string>();
 
   readonly msg = MENSAGENS;
   readonly origemLabel = origemLabel;
@@ -72,6 +80,7 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
     const aberto = this.aberto();
     return this.repository.items().find((item) => item.id === aberto?.id) ?? aberto;
   });
+  private readonly visivel = signal(false);
   readonly carregando = signal(true);
   readonly naoEncontrado = signal(false);
   readonly exportando = signal(false);
@@ -96,12 +105,34 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
     return total > 0 ? Math.min(100, (this.posicaoMs() / total) * 100) : 0;
   });
 
+  constructor() {
+    // O aparelho foi aberto com os detalhes na tela: passa para a lista com eles ao lado.
+    effect(() => {
+      if (this.visivel() && this.layout.dividido()) {
+        this.layout.selecionar(this.idDaRota());
+        void this.nav.navigateRoot('/audios', { animated: false });
+      }
+    });
+  }
+
+  ngOnInit(): void {
+    // O Ionic só avisa que a tela entrou quando ela é uma página.
+    if (this.audioId() !== undefined) {
+      void this.carregar();
+    }
+  }
+
   ionViewWillEnter(): void {
+    this.visivel.set(true);
     void this.carregar();
   }
 
   ionViewWillLeave(): void {
-    this.player.stop();
+    this.visivel.set(false);
+    // Ao abrir o aparelho, a mesma reprodução continua na tela dividida.
+    if (!this.layout.dividido()) {
+      this.player.stop();
+    }
   }
 
   estaReproduzindo(): boolean {
@@ -288,10 +319,14 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
     return `${nome.slice(0, NOME_MAXIMO - sufixo.length).trimEnd()}${sufixo}`;
   }
 
+  private idDaRota(): string {
+    return this.route.snapshot.paramMap.get('id') ?? '';
+  }
+
   private async carregar(): Promise<void> {
     this.carregando.set(true);
     this.naoEncontrado.set(false);
-    const id = this.route.snapshot.paramMap.get('id') ?? '';
+    const id = this.audioId() ?? this.idDaRota();
     try {
       const encontrado = await this.repository.findById(id);
       if (encontrado) {

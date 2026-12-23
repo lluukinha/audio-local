@@ -1,11 +1,13 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/audios" [text]="msg.voltar" data-testid="botao-voltar"></ion-back-button>
-    </ion-buttons>
-    <ion-title class="visualmente-oculto">{{ msg.detalhesDoAudio }}</ion-title>
-  </ion-toolbar>
-</ion-header>
+@if (audioId() === undefined) {
+  <ion-header class="ion-no-border">
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-back-button defaultHref="/audios" [text]="msg.voltar" data-testid="botao-voltar"></ion-back-button>
+      </ion-buttons>
+      <ion-title class="visualmente-oculto">{{ msg.detalhesDoAudio }}</ion-title>
+    </ion-toolbar>
+  </ion-header>
+}
 
 <ion-content>
   @if (carregando()) {

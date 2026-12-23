@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { provideIonicAngular } from '@ionic/angular/standalone';
+import { NavController, provideIonicAngular } from '@ionic/angular/standalone';
 
 import { MENSAGENS } from '../../core/i18n/mensagens';
 import { AudioItem } from '../../core/models/audio-item.model';
@@ -14,6 +14,7 @@ import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
+import { LayoutService } from '../../core/services/layout.service';
 import {
   TranscricaoEmAndamento,
   TranscriptionService,
@@ -44,9 +45,13 @@ describe('AudioDetailPage', () => {
   const saveAudio = jasmine.createSpy('saveAudio');
   const replaceAudioFile = jasmine.createSpy('replaceAudioFile');
   const cortar = jasmine.createSpy('cortar');
+  const dividido = signal(false);
+  const selecionar = jasmine.createSpy('selecionar');
   let fechou: boolean;
 
   beforeEach(() => {
+    dividido.set(false);
+    selecionar.calls.reset();
     itens.set([ITEM]);
     andamento.set(null);
     transcrever.calls.reset();
@@ -92,6 +97,7 @@ describe('AudioDetailPage', () => {
             state: signal({ status: 'idle', key: null, positionMs: 0, durationMs: null }),
           },
         },
+        { provide: LayoutService, useValue: { dividido, selecionar } },
         { provide: AudioShareService, useValue: { share: jasmine.createSpy('share') } },
         {
           provide: AudioDeleteService,
@@ -159,6 +165,23 @@ describe('AudioDetailPage', () => {
     const navSpy = spyOn(router, 'navigateByUrl').and.resolveTo(true);
     fixture.debugElement.query(By.css('[data-testid="botao-voltar-lista"]')).nativeElement.click();
     expect(navSpy).toHaveBeenCalledWith('/audios');
+  });
+
+  it('ao abrir o aparelho, passa para a tela dividida sem parar a reprodução', async () => {
+    const fixture = await setup('existe');
+    const irPara = spyOn(TestBed.inject(NavController), 'navigateRoot').and.resolveTo(true);
+    dividido.set(true);
+    fixture.detectChanges();
+    expect(selecionar).toHaveBeenCalledOnceWith('existe');
+    expect(irPara).toHaveBeenCalledOnceWith('/audios', { animated: false });
+    fixture.componentInstance.ionViewWillLeave();
+    expect(TestBed.inject(AudioPlayerService).stop).not.toHaveBeenCalled();
+  });
+
+  it('para a reprodução ao sair em telas comuns', async () => {
+    const fixture = await setup('existe');
+    fixture.componentInstance.ionViewWillLeave();
+    expect(TestBed.inject(AudioPlayerService).stop).toHaveBeenCalled();
   });
 
   it('mostra o novo nome depois de renomear', async () => {

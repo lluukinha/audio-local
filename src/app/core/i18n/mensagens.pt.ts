@@ -128,6 +128,7 @@ export const TEXTOS_PT = {
   contagemVarios: 'áudios',
   listaDeAudios: 'Lista de áudios',
   detalhesDoAudio: 'Detalhes do áudio',
+  escolhaUmAudio: 'Toque em um áudio para ver os detalhes aqui.',
   dataDeAdicao: 'Data de adição',
   nomeOriginal: 'Nome original do arquivo',
   duracao: 'Duração',

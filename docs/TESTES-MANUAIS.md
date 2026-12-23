@@ -91,6 +91,10 @@ Marque cada item ao concluir.
   "Cancelar" não altera nada. Confira que o trecho salvo toca do início ao fim.
 - [ ] A busca da lista encontra pelo nome, sem acentos, e por uma palavra dita em um
   áudio já transcrito (mostrando o trecho). O "x" limpa a busca.
+- [ ] Dobrável aberto (ou tablet): a lista fica à esquerda e, ao tocar em um áudio, ele
+  reproduz e os detalhes aparecem à direita. Fechar volta à lista sem parar o áudio;
+  abrir com os detalhes na tela passa para a tela dividida. Na tela externa e em
+  celulares comuns, inclusive deitados, nada muda.
 - [ ] "Renomear" (no menu "⋯" da lista e nos detalhes) mostra o nome atual, recusa
   nome vazio e mantém o novo nome ao reabrir o app e ao compartilhar o arquivo.
 - [ ] "Excluir" (no menu "⋯" da lista e nos detalhes) pede confirmação; "Cancelar" mantém o

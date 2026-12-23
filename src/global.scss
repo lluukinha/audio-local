@@ -412,6 +412,14 @@ ion-popover.menu {
   }
 }
 
+/* Em telas largas o painel vira uma janela: altura para caber o corte sem rolar. */
+@media (min-width: 768px) and (min-height: 600px) {
+  ion-modal {
+    --height: min(690px, 96%);
+    --border-radius: 14px;
+  }
+}
+
 /* Avisos */
 ion-toast.aviso {
   --background: var(--tinta);

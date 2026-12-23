@@ -1,3 +1,25 @@
+.paineis {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.painel {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.detalhes {
+  border-inline-start: 1px solid var(--linha);
+
+  .estado {
+    margin: auto;
+  }
+}
+
 .contagem {
   margin: -8px 8px 14px;
   color: var(--tinta-suave);
@@ -25,6 +47,10 @@
   &.ativo .nome {
     color: var(--marca-texto);
   }
+}
+
+.selecionado {
+  background: var(--superficie);
 }
 
 /* A própria linha é a barra de progresso do áudio que está tocando. */

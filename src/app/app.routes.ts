@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { unsavedChangesGuard } from './features/audio-create/unsaved-changes.guard';
+import { splitViewGuard } from './features/audio-detail/split-view.guard';
 
 export const routes: Routes = [
   {
@@ -17,6 +18,7 @@ export const routes: Routes = [
     path: 'audios/:id',
     loadComponent: () =>
       import('./features/audio-detail/audio-detail.page').then((m) => m.AudioDetailPage),
+    canActivate: [splitViewGuard],
   },
   {
     path: 'configuracoes',

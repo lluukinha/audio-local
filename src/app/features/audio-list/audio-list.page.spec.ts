@@ -13,6 +13,7 @@ import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
+import { LayoutService } from '../../core/services/layout.service';
 import { AudioListPage } from './audio-list.page';
 
 function buildItem(overrides: Partial<AudioItem> = {}): AudioItem {
@@ -49,9 +50,13 @@ describe('AudioListPage', () => {
   let renameStub: { promptAndRename: jasmine.Spy };
   let deleteStub: { confirmAndDelete: jasmine.Spy };
   let router: Router;
+  const dividido = signal(false);
+  const selecionadoId = signal<string | null>(null);
 
   beforeEach(async () => {
     itemsSignal = signal<AudioItem[]>([]);
+    dividido.set(false);
+    selecionadoId.set(null);
     playerStub = {
       state: signal<PlayerState>({ status: 'idle', key: null, positionMs: 0, durationMs: null }),
       playingKey: null,
@@ -76,7 +81,16 @@ describe('AudioListPage', () => {
         provideRouter([]),
         {
           provide: AudioRepositoryService,
-          useValue: { items: itemsSignal, loadError: signal(false), init: () => Promise.resolve() },
+          useValue: {
+            items: itemsSignal,
+            loadError: signal(false),
+            init: () => Promise.resolve(),
+            findById: (id: string) => Promise.resolve(itemsSignal().find((item) => item.id === id)),
+          },
+        },
+        {
+          provide: LayoutService,
+          useValue: { dividido, selecionadoId, selecionar: (id: string) => selecionadoId.set(id) },
         },
         { provide: AudioPlayerService, useValue: playerStub },
         { provide: AudioShareService, useValue: shareStub },
@@ -252,6 +266,68 @@ describe('AudioListPage', () => {
     expect(router.navigate).toHaveBeenCalledOnceWith(['/audios', 'a']);
     fixture.componentInstance.ionViewWillLeave();
     expect(playerStub.stop).not.toHaveBeenCalled();
+  });
+
+  describe('com a tela dividida', () => {
+    const painel = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="painel-detalhes"]');
+    const atualizar = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    beforeEach(async () => {
+      dividido.set(true);
+      itemsSignal.set([buildItem({ id: 'a', name: 'Primeiro' }), buildItem({ id: 'b', name: 'Segundo' })]);
+      await atualizar();
+    });
+
+    it('pede para escolher um áudio enquanto nenhum foi tocado', () => {
+      expect(painel()?.textContent).toContain(MENSAGENS.escolhaUmAudio);
+    });
+
+    it('tocar na linha reproduz e mostra os detalhes ao lado, sem trocar de tela', async () => {
+      fixture.nativeElement.querySelectorAll('[data-testid="botao-reproduzir"]')[1].click();
+      await atualizar();
+      expect(playerStub.toggle).toHaveBeenCalledOnceWith(jasmine.objectContaining({ key: 'b' }));
+      expect(painel()?.querySelector('[data-testid="nome-audio"]')?.textContent).toBe('Segundo');
+      expect(painel()?.querySelector('[data-testid="botao-voltar"]')).toBeNull();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('"Ver detalhes" troca o painel sem reproduzir', async () => {
+      escolherNoMenu('detalhes', itemsSignal()[0]);
+      await atualizar();
+      expect(painel()?.querySelector('[data-testid="nome-audio"]')?.textContent).toBe('Primeiro');
+      expect(playerStub.toggle).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('a barra inferior só aparece para um áudio que não está no painel', async () => {
+      const barra = () => fixture.nativeElement.querySelector('[data-testid="tocador"]');
+      playerStub.state.set({ status: 'playing', key: 'a', positionMs: 0, durationMs: null });
+      selecionadoId.set('a');
+      await atualizar();
+      expect(barra()).toBeNull();
+      selecionadoId.set('b');
+      await atualizar();
+      expect(barra()).not.toBeNull();
+    });
+
+    it('volta ao aviso quando o áudio mostrado é excluído', async () => {
+      selecionadoId.set('a');
+      await atualizar();
+      itemsSignal.update((itens) => itens.slice(1));
+      await atualizar();
+      expect(painel()?.textContent).toContain(MENSAGENS.escolhaUmAudio);
+    });
+
+    it('fechar o aparelho volta a mostrar só a lista', async () => {
+      dividido.set(false);
+      await atualizar();
+      expect(painel()).toBeNull();
+    });
   });
 
   it('para a reprodução ao sair da tela', () => {
