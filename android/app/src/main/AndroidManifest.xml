@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -48,4 +49,7 @@
 
     <!-- Microfone: solicitada em tempo de execução apenas ao iniciar uma gravação. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Trazida pelo Media3 (corte de áudio), que funciona sem ela: o app é offline. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 </manifest>
