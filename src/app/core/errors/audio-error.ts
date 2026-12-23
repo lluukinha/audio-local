@@ -14,6 +14,7 @@ export type AudioErrorCode =
   | 'NO_SPACE'
   | 'SAVE_FAILED'
   | 'DELETE_FAILED'
+  | 'RENAME_FAILED'
   | 'PLAYBACK_FAILED'
   | 'SHARE_FAILED'
   | 'EXPORT_FAILED'
@@ -35,6 +36,7 @@ const USER_MESSAGES: Record<AudioErrorCode, string> = {
   RECORDING_FAILED: MENSAGENS.gravacaoFalhou,
   NO_SPACE: MENSAGENS.semEspaco,
   SAVE_FAILED: MENSAGENS.salvarFalhou,
+  RENAME_FAILED: MENSAGENS.renomearFalhou,
   DELETE_FAILED: MENSAGENS.excluirFalhou,
   PLAYBACK_FAILED: MENSAGENS.reproduzirFalhou,
   SHARE_FAILED: MENSAGENS.compartilharFalhou,

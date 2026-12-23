@@ -1,7 +1,7 @@
 /*
- * Tema do AudioLocal.
- * Cores escolhidas para garantir contraste mínimo de 4,5:1 em textos
- * sobre as cores de destaque, no tema claro e no tema escuro.
+ * Tema do AudioLocal: vinho com destaque amarelo.
+ * A classe `escuro` no <html> é controlada pelo ThemeService.
+ * Textos mantêm contraste mínimo de 4,5:1 nos temas claro e escuro.
  */
 
 html {
@@ -10,63 +10,59 @@ html {
 }
 
 :root {
-  --ion-color-primary: #1d4ed8;
-  --ion-color-primary-rgb: 29, 78, 216;
+  color-scheme: light;
+
+  --fundo: #f4eef0;
+  --superficie: #ffffff;
+  --superficie-2: #e7dbe0;
+  --tinta: #2d1020;
+  --tinta-suave: #6b4f5c;
+  --linha: rgba(45, 16, 32, 0.13);
+  --marca: #ffc93c;
+  --marca-tinta: #2d1020;
+  --marca-texto: #7a4d00;
+  --marca-lavada: rgba(255, 201, 60, 0.38);
+  --perigo: #b3261e;
+  --perigo-fundo: #f9dcd8;
+  --sombra: 0 10px 28px -16px rgba(45, 16, 32, 0.35);
+
+  --ion-font-family: 'DM Sans Variable', system-ui, sans-serif;
+
+  --ion-background-color: var(--fundo);
+  --ion-background-color-rgb: 244, 238, 240;
+  --ion-text-color: var(--tinta);
+  --ion-text-color-rgb: 45, 16, 32;
+  --ion-toolbar-background: var(--fundo);
+  --ion-color-primary: var(--marca-texto);
+  --ion-color-primary-rgb: 122, 77, 0;
   --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #1a45be;
-  --ion-color-primary-tint: #3460dc;
-
-  --ion-color-success: #15803d;
-  --ion-color-success-rgb: 21, 128, 61;
-  --ion-color-success-contrast: #ffffff;
-  --ion-color-success-contrast-rgb: 255, 255, 255;
-  --ion-color-success-shade: #127136;
-  --ion-color-success-tint: #2c8d50;
-
-  --ion-color-danger: #b91c1c;
-  --ion-color-danger-rgb: 185, 28, 28;
+  --ion-color-danger: var(--perigo);
+  --ion-color-danger-rgb: 179, 38, 30;
   --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade: #a31919;
-  --ion-color-danger-tint: #c03333;
-
-  --ion-color-medium: #52565c;
-  --ion-color-medium-rgb: 82, 86, 92;
-  --ion-color-medium-contrast: #ffffff;
-  --ion-color-medium-contrast-rgb: 255, 255, 255;
-  --ion-color-medium-shade: #484c51;
-  --ion-color-medium-tint: #63676c;
+  --ion-color-medium: var(--tinta-suave);
+  --ion-color-medium-rgb: 107, 79, 92;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ion-color-primary: #9db9ff;
-    --ion-color-primary-rgb: 157, 185, 255;
-    --ion-color-primary-contrast: #0b1e4d;
-    --ion-color-primary-contrast-rgb: 11, 30, 77;
-    --ion-color-primary-shade: #8aa3e0;
-    --ion-color-primary-tint: #a7c0ff;
+:root.escuro {
+  color-scheme: dark;
 
-    --ion-color-success: #6ee7a0;
-    --ion-color-success-rgb: 110, 231, 160;
-    --ion-color-success-contrast: #05301a;
-    --ion-color-success-contrast-rgb: 5, 48, 26;
-    --ion-color-success-shade: #61cb8d;
-    --ion-color-success-tint: #7de9aa;
+  --fundo: #1d0e18;
+  --superficie: #2f1a27;
+  --superficie-2: #452a3a;
+  --tinta: #f9ece9;
+  --tinta-suave: #c8aab5;
+  --linha: rgba(249, 236, 233, 0.13);
+  --marca-texto: #ffd566;
+  --marca-lavada: rgba(255, 201, 60, 0.2);
+  --perigo: #ffa598;
+  --perigo-fundo: #552329;
+  --sombra: none;
 
-    --ion-color-danger: #f5a3a3;
-    --ion-color-danger-rgb: 245, 163, 163;
-    --ion-color-danger-contrast: #4d0b0b;
-    --ion-color-danger-contrast-rgb: 77, 11, 11;
-    --ion-color-danger-shade: #d88f8f;
-    --ion-color-danger-tint: #f6acac;
-
-    --ion-color-medium: #a9adb4;
-    --ion-color-medium-rgb: 169, 173, 180;
-    --ion-color-medium-contrast: #1c1e21;
-    --ion-color-medium-contrast-rgb: 28, 30, 33;
-    --ion-color-medium-shade: #95989e;
-    --ion-color-medium-tint: #b2b5bc;
-  }
+  --ion-background-color-rgb: 29, 14, 24;
+  --ion-text-color-rgb: 249, 236, 233;
+  --ion-color-primary-rgb: 255, 213, 102;
+  --ion-color-primary-contrast: #2d1020;
+  --ion-color-danger-rgb: 255, 165, 152;
+  --ion-color-danger-contrast: #3a0d08;
+  --ion-color-medium-rgb: 200, 170, 181;
 }

@@ -19,6 +19,10 @@ export const routes: Routes = [
       import('./features/audio-detail/audio-detail.page').then((m) => m.AudioDetailPage),
   },
   {
+    path: 'configuracoes',
+    loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
+  },
+  {
     path: '',
     redirectTo: 'audios',
     pathMatch: 'full',

@@ -1,6 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import {
-  IonButton,
   IonButtons,
   IonContent,
   IonHeader,
@@ -27,7 +26,7 @@ import { DuracaoPipe } from '../../shared/pipes/duration.pipe';
   selector: 'app-recorder-panel',
   templateUrl: './recorder-panel.component.html',
   styleUrls: ['./recorder-panel.component.scss'],
-  imports: [IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, DuracaoPipe],
+  imports: [IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, DuracaoPipe],
 })
 export class RecorderPanelComponent implements ViewWillLeave {
   private readonly modalCtrl = inject(ModalController);

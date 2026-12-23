@@ -1,103 +1,97 @@
-<ion-header>
+<ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/audios" [text]="msg.voltar" data-testid="botao-voltar"></ion-back-button>
     </ion-buttons>
-    <ion-title>Detalhes do áudio</ion-title>
+    <ion-title class="visualmente-oculto">{{ msg.detalhesDoAudio }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content>
   @if (carregando()) {
-    <div class="estado-carregando">
+    <div class="estado">
       <ion-spinner aria-hidden="true"></ion-spinner>
-      <p>Carregando…</p>
+      <p>{{ msg.carregando }}</p>
     </div>
   } @else if (naoEncontrado()) {
-    <div class="estado-nao-encontrado" role="alert" data-testid="nao-encontrado">
+    <div class="estado" role="alert" data-testid="nao-encontrado">
       <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
       <h2>{{ msg.audioNaoEncontrado }}</h2>
-      <ion-button class="botao-grande" expand="block" (click)="voltarParaLista()" data-testid="botao-voltar-lista">
-        <ion-icon slot="start" name="arrow-back-outline" aria-hidden="true"></ion-icon>
+      <button type="button" class="btn principal" (click)="voltarParaLista()" data-testid="botao-voltar-lista">
+        <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
         {{ msg.voltarParaLista }}
-      </ion-button>
+      </button>
     </div>
   } @else if (item(); as audio) {
-    <h1 class="nome-audio" data-testid="nome-audio">{{ audio.name }}</h1>
+    <h1 [class.longo]="audio.name.length > 40" data-testid="nome-audio">{{ audio.name }}</h1>
 
-    <dl class="detalhes">
-      <div class="linha">
-        <dt>Data de adição</dt>
-        <dd>{{ audio.addedAt | audioDate }}</dd>
-      </div>
-      @if (audio.originalFileName.length > 0) {
-        <div class="linha">
-          <dt>Nome original do arquivo</dt>
-          <dd>{{ audio.originalFileName }}</dd>
-        </div>
+    <div class="tempo">
+      <div class="progresso" aria-hidden="true"><span [style.width.%]="progresso()"></span></div>
+      <span>{{ posicaoMs() | duracao }}</span>
+      @if (duracaoMs() !== null) {
+        <span>{{ duracaoMs() | duracao }}</span>
       }
-      @if (audio.durationMs !== undefined) {
-        <div class="linha">
-          <dt>Duração</dt>
-          <dd>{{ audio.durationMs | duracao }}</dd>
-        </div>
-      }
-      <div class="linha">
-        <dt>Tamanho</dt>
-        <dd>{{ audio.sizeBytes | tamanhoArquivo }}</dd>
-      </div>
-      <div class="linha">
-        <dt>Origem</dt>
-        <dd>{{ origemLabel(audio.source) }}</dd>
-      </div>
-    </dl>
+    </div>
+
+    <button type="button" class="btn principal" (click)="reproduzir()" data-testid="botao-reproduzir">
+      <ion-icon [name]="estaReproduzindo() ? 'pause' : 'play'" aria-hidden="true"></ion-icon>
+      {{ estaReproduzindo() ? msg.pausar : msg.reproduzir }}
+    </button>
 
     <div class="acoes">
-      <ion-button class="botao-grande" expand="block" (click)="reproduzir()" data-testid="botao-reproduzir">
-        <ion-icon
-          slot="start"
-          [name]="estaReproduzindo() ? 'pause-outline' : 'play-outline'"
-          aria-hidden="true"
-        ></ion-icon>
-        {{ estaReproduzindo() ? msg.pausar : msg.reproduzir }}
-      </ion-button>
-      <ion-button
-        class="botao-grande"
-        expand="block"
-        fill="outline"
-        (click)="compartilhar()"
-        data-testid="botao-compartilhar"
-      >
-        <ion-icon slot="start" name="share-outline" aria-hidden="true"></ion-icon>
+      <button type="button" class="btn" (click)="renomear()" data-testid="botao-renomear">
+        <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+        {{ msg.renomear }}
+      </button>
+      <button type="button" class="btn" (click)="compartilhar()" data-testid="botao-compartilhar">
+        <ion-icon name="share-outline" aria-hidden="true"></ion-icon>
         {{ msg.compartilhar }}
-      </ion-button>
-      <ion-button
-        class="botao-grande"
-        expand="block"
-        fill="outline"
+      </button>
+      <button
+        type="button"
+        class="btn"
         (click)="salvarCopia()"
         [disabled]="exportando()"
         data-testid="botao-salvar-copia"
       >
         @if (exportando()) {
-          <ion-spinner slot="start" name="dots" aria-hidden="true"></ion-spinner>
+          <ion-spinner name="dots" aria-hidden="true"></ion-spinner>
         } @else {
-          <ion-icon slot="start" name="download-outline" aria-hidden="true"></ion-icon>
+          <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
         }
         {{ msg.salvarCopia }}
-      </ion-button>
-      <ion-button
-        class="botao-grande"
-        expand="block"
-        fill="outline"
-        color="danger"
+      </button>
+      <button
+        type="button"
+        class="btn perigo"
         (click)="excluir()"
         [disabled]="excluindo()"
         data-testid="botao-excluir"
       >
-        <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
+        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
         {{ msg.excluir }}
-      </ion-button>
+      </button>
     </div>
+
+    <dl>
+      <div>
+        <dt>{{ msg.dataDeAdicao }}</dt>
+        <dd>{{ audio.addedAt | audioDate }}</dd>
+      </div>
+      <div>
+        <dt>{{ msg.origem }}</dt>
+        <dd>{{ origemLabel(audio.source) }}</dd>
+      </div>
+      <div>
+        <dt>{{ msg.tamanho }}</dt>
+        <dd>{{ audio.sizeBytes | tamanhoArquivo }}</dd>
+      </div>
+      @if (audio.originalFileName.length > 0) {
+        <div>
+          <dt>{{ msg.nomeOriginal }}</dt>
+          <dd>{{ audio.originalFileName }}</dd>
+        </div>
+      }
+    </dl>
   }
 </ion-content>

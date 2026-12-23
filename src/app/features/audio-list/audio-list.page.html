@@ -1,114 +1,127 @@
-<ion-header>
+<ion-header class="ion-no-border">
   <ion-toolbar>
-    <ion-title>{{ msg.meusAudios }}</ion-title>
+    <h1 class="titulo-pagina">{{ msg.meusAudios }}</h1>
+    @if (itens().length > 0) {
+      <p class="contagem">
+        {{ itens().length }} {{ itens().length === 1 ? msg.contagemUm : msg.contagemVarios }}
+      </p>
+    }
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content>
   @if (erroCarregamento()) {
-    <ion-card class="cartao-erro" role="alert">
+    <div class="aviso-erro" role="alert">
       <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
       <p>{{ msg.dadosLocaisFalharam }}</p>
-    </ion-card>
+    </div>
   }
 
-  <ion-button
-    class="botao-grande botao-adicionar"
-    expand="block"
-    (click)="adicionar()"
-    data-testid="botao-adicionar"
-  >
-    <ion-icon slot="start" name="add-outline" aria-hidden="true"></ion-icon>
-    {{ msg.adicionarAudio }}
-  </ion-button>
-
   @if (carregando()) {
-    <div class="estado-carregando">
+    <div class="estado">
       <ion-spinner aria-hidden="true"></ion-spinner>
-      <p>Carregando…</p>
+      <p>{{ msg.carregando }}</p>
     </div>
   } @else if (itens().length === 0) {
-    <div class="estado-vazio" data-testid="estado-vazio">
-      <ion-icon name="musical-notes-outline" aria-hidden="true"></ion-icon>
+    <div class="estado" data-testid="estado-vazio">
       <h2>{{ msg.nenhumAudioSalvo }}</h2>
       <p>{{ msg.nenhumAudioSalvoDetalhe }}</p>
-      <ion-button class="botao-grande" expand="block" (click)="adicionar()" data-testid="botao-primeiro-audio">
-        <ion-icon slot="start" name="add-outline" aria-hidden="true"></ion-icon>
+      <button type="button" class="btn principal" (click)="adicionar()" data-testid="botao-primeiro-audio">
+        <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
         {{ msg.adicionarPrimeiroAudio }}
-      </ion-button>
+      </button>
     </div>
   } @else {
-    <div role="list" aria-label="Lista de áudios">
+    <div role="list" [attr.aria-label]="msg.listaDeAudios">
       @for (item of itens(); track item.id) {
-        <ion-card
-          role="listitem"
-          class="cartao-audio"
-          [class.reproduzindo]="estaAtivo(item)"
-          button="true"
-          (click)="abrirDetalhes(item)"
-          data-testid="item-audio"
-          [attr.aria-label]="'Abrir detalhes de ' + item.name"
-        >
-          <div class="cartao-cabecalho">
-            <h2 class="nome-audio">{{ item.name }}</h2>
-            @if (estaAtivo(item)) {
-              <ion-badge color="primary">Reproduzindo</ion-badge>
-            }
-          </div>
-          <p class="meta-audio">
-            <span>{{ item.addedAt | audioDate }}</span>
-            @if (item.durationMs !== undefined) {
-              <span aria-hidden="true"> · </span>
-              <span>{{ item.durationMs | duracao }}</span>
-            }
-          </p>
-          <div class="acoes-audio">
-            <ion-button
-              fill="outline"
-              (click)="reproduzir(item, $event)"
-              [attr.aria-label]="(estaReproduzindo(item) ? msg.pausar : msg.reproduzir) + ' ' + item.name"
-              data-testid="botao-reproduzir"
-            >
-              <ion-icon slot="start" [name]="estaReproduzindo(item) ? 'pause-outline' : 'play-outline'" aria-hidden="true"></ion-icon>
-              {{ estaReproduzindo(item) ? msg.pausar : msg.reproduzir }}
-            </ion-button>
-            <ion-button
-              fill="outline"
-              (click)="compartilhar(item, $event)"
-              [attr.aria-label]="msg.compartilhar + ' ' + item.name"
-              data-testid="botao-compartilhar"
-            >
-              <ion-icon slot="start" name="share-outline" aria-hidden="true"></ion-icon>
-              {{ msg.compartilhar }}
-            </ion-button>
-            <ion-button
-              fill="outline"
-              (click)="salvarCopia(item, $event)"
-              [disabled]="exportandoId() === item.id"
-              [attr.aria-label]="msg.salvarCopia + ' de ' + item.name"
-              data-testid="botao-salvar-copia"
-            >
-              @if (exportandoId() === item.id) {
-                <ion-spinner slot="start" name="dots" aria-hidden="true"></ion-spinner>
-              } @else {
-                <ion-icon slot="start" name="download-outline" aria-hidden="true"></ion-icon>
+        <div role="listitem" class="audio" [class.ativo]="estaAtivo(item)" data-testid="item-audio">
+          @if (estaAtivo(item)) {
+            <span class="preenchimento" aria-hidden="true" [style.width.%]="progresso(item)"></span>
+          }
+          <button
+            type="button"
+            class="linha"
+            (click)="reproduzir(item)"
+            [attr.aria-label]="(estaReproduzindo(item) ? msg.pausar : msg.reproduzir) + ' ' + item.name"
+            [attr.aria-description]="item.durationMs | duracao"
+            data-testid="botao-reproduzir"
+          >
+            <span class="nome">{{ item.name }}</span>
+            <span class="data">{{ item.addedAt | audioDate }}</span>
+            <span class="tempo" data-testid="tempo">
+              @if (estaAtivo(item)) {
+                {{ posicaoMs() | duracao }} /
               }
-              {{ msg.salvarCopia }}
-            </ion-button>
-            <ion-button
-              fill="outline"
-              color="danger"
-              (click)="excluir(item, $event)"
-              [disabled]="excluindoId() === item.id"
-              [attr.aria-label]="msg.excluir + ' ' + item.name"
-              data-testid="botao-excluir"
-            >
-              <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
-              {{ msg.excluir }}
-            </ion-button>
-          </div>
-        </ion-card>
+              {{ item.durationMs | duracao }}
+            </span>
+          </button>
+          <button
+            type="button"
+            class="opcoes"
+            (click)="abrirMenu(item, $event)"
+            aria-haspopup="menu"
+            [attr.aria-label]="msg.maisOpcoes + ' de ' + item.name"
+            [title]="msg.maisOpcoes"
+            data-testid="botao-opcoes"
+          >
+            <ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
       }
     </div>
   }
 </ion-content>
+
+<ion-footer class="ion-no-border">
+  @if (ativo(); as item) {
+    <div class="tocador" data-testid="tocador">
+      <button
+        type="button"
+        class="linha"
+        (click)="abrirDetalhes(item)"
+        [attr.aria-label]="msg.verDetalhes + ' de ' + item.name"
+        data-testid="tocador-detalhes"
+      >
+        <span class="nome">{{ item.name }}</span>
+        <span class="data">{{ estaReproduzindo(item) ? msg.reproduzindo : msg.pausado }}</span>
+        <span class="tempo">{{ posicaoMs() | duracao }} / {{ item.durationMs | duracao }}</span>
+      </button>
+      <button
+        type="button"
+        class="opcoes"
+        (click)="reproduzir(item)"
+        [attr.aria-label]="(estaReproduzindo(item) ? msg.pausar : msg.reproduzir) + ' ' + item.name"
+        data-testid="tocador-alternar"
+      >
+        <ion-icon [name]="estaReproduzindo(item) ? 'pause' : 'play'" aria-hidden="true"></ion-icon>
+      </button>
+      <div class="progresso" aria-hidden="true"><span [style.width.%]="progresso(item)"></span></div>
+    </div>
+  }
+  <app-bottom-nav atual="audios" />
+</ion-footer>
+
+<ion-popover
+  class="menu"
+  side="bottom"
+  alignment="end"
+  [event]="menuEvento()"
+  [isOpen]="menuItem() !== null"
+  (didDismiss)="menuFechado()"
+>
+  <ng-template>
+    <div role="menu" [attr.aria-label]="msg.maisOpcoes">
+      @for (opcao of opcoes; track opcao.id) {
+        <button
+          type="button"
+          role="menuitem"
+          [class.perigo]="opcao.id === 'excluir'"
+          (click)="escolher(opcao.id)"
+          [attr.data-testid]="'opcao-' + opcao.id"
+        >
+          {{ opcao.rotulo }}
+        </button>
+      }
+    </div>
+  </ng-template>
+</ion-popover>

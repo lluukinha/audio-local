@@ -9,7 +9,7 @@ armazenado no sandbox privado do aplicativo, sem backend, sem conta, sem
 internet e sem coleta de dados.
 
 - **Identificador:** `com.example.audiolocal`
-- **Rotas:** `/audios` (lista) · `/audios/novo` (cadastro) · `/audios/:id` (detalhes)
+- **Rotas:** `/audios` (lista) · `/audios/novo` (cadastro) · `/audios/:id` (detalhes) · `/configuracoes`
 - **Especificação completa:** [`docs/ESPECIFICACAO.md`](docs/ESPECIFICACAO.md)
 - **Checklist de testes manuais:** [`docs/TESTES-MANUAIS.md`](docs/TESTES-MANUAIS.md)
 
@@ -289,12 +289,14 @@ npm test                                        # modo watch (Chrome)
 npx ng test --watch=false --browsers=ChromeHeadless   # execução única
 ```
 
-116 testes (unitários + componentes) cobrem: validação de nome, sanitização de
+134 testes (unitários + componentes) cobrem: validação de nome, sanitização de
 exportação, UUID/nome interno, ordenação por data, leitura/escrita do índice,
 recuperação por backup, rollback do salvamento, detecção de arquivo ausente,
 reconciliação, normalização de importações, deduplicação de eventos, estado do
 player, reprodução única, estados da lista, validação do cadastro, botão salvar
-desabilitado, alternância Reproduzir/Pausar, navegação e ID inexistente e exclusão.
+desabilitado, alternância Reproduzir/Pausar, navegação, ID
+inexistente, renomeação,
+exclusão e tema claro/escuro.
 
 ## 11. Geração de builds
 

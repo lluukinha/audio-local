@@ -1,95 +1,87 @@
-<ion-header>
+<ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-title>{{ msg.gravacaoTitulo }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="fechar()" [attr.aria-label]="msg.cancelar" data-testid="botao-fechar-gravacao">
-        <ion-icon slot="icon-only" name="close-outline" aria-hidden="true"></ion-icon>
-      </ion-button>
+      <button
+        type="button"
+        class="btn-icone"
+        (click)="fechar()"
+        [attr.aria-label]="msg.cancelar"
+        [title]="msg.cancelar"
+        data-testid="botao-fechar-gravacao"
+      >
+        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+      </button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content>
   @if (permissaoNegada()) {
-    <div class="estado-permissao" role="alert">
+    <div class="estado" role="alert">
       <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
       <h2>{{ msg.microfonePermissaoTitulo }}</h2>
       <p>{{ msg.permissaoMicrofoneNegada }}</p>
       <p>{{ msg.microfonePermissaoTexto }}</p>
-      <ion-button class="botao-grande" expand="block" (click)="abrirConfiguracoes()">
-        <ion-icon slot="start" name="settings-outline" aria-hidden="true"></ion-icon>
+      <button type="button" class="btn principal" (click)="abrirConfiguracoes()">
+        <ion-icon name="settings-outline" aria-hidden="true"></ion-icon>
         {{ msg.abrirConfiguracoes }}
-      </ion-button>
+      </button>
     </div>
   } @else {
-    <div class="painel-gravacao">
-      <p class="contador" [class.gravando]="recorder.status() === 'recording'" aria-live="polite">
-        @if (resultado(); as r) {
-          {{ r.durationMs | duracao }}
-        } @else {
-          {{ recorder.elapsedMs() | duracao }}
-        }
-      </p>
+    <div class="painel">
+      <div class="ondas" [class.gravando]="recorder.status() === 'recording'">
+        <p class="contador">
+          @if (resultado(); as r) {
+            {{ r.durationMs | duracao }}
+          } @else {
+            {{ recorder.elapsedMs() | duracao }}
+          }
+        </p>
+      </div>
 
-      <p class="estado-texto" aria-live="polite">
+      <p class="situacao" aria-live="polite">
         @switch (recorder.status()) {
           @case ('recording') {
-            Gravando…
+            {{ msg.gravando }}
           }
           @case ('requesting') {
-            Aguardando permissão…
+            {{ msg.aguardandoPermissao }}
           }
           @case ('processing') {
-            Finalizando…
+            {{ msg.finalizando }}
           }
           @default {
-            @if (resultado()) {
-              Gravação pronta.
-            } @else {
-              Toque em “Iniciar” para gravar.
-            }
+            {{ resultado() ? msg.gravacaoPronta : msg.toqueParaGravar }}
           }
         }
       </p>
 
       @if (recorder.status() === 'recording') {
-        <ion-button
-          class="botao-grande"
-          expand="block"
-          color="danger"
-          (click)="parar()"
-          data-testid="botao-parar"
-        >
-          <ion-icon slot="start" name="stop-outline" aria-hidden="true"></ion-icon>
+        <button type="button" class="btn principal" (click)="parar()" data-testid="botao-parar">
+          <ion-icon name="stop-outline" aria-hidden="true"></ion-icon>
           {{ msg.parar }}
-        </ion-button>
+        </button>
       } @else if (resultado()) {
-        <ion-button class="botao-grande" expand="block" (click)="usar()" data-testid="botao-usar-gravacao">
-          <ion-icon slot="start" name="checkmark-outline" aria-hidden="true"></ion-icon>
+        <button type="button" class="btn principal" (click)="usar()" data-testid="botao-usar-gravacao">
+          <ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>
           {{ msg.usarGravacao }}
-        </ion-button>
-        <ion-button
-          class="botao-grande"
-          expand="block"
-          fill="outline"
-          color="danger"
-          (click)="descartar()"
-          data-testid="botao-descartar-gravacao"
-        >
-          <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
+        </button>
+        <button type="button" class="btn perigo" (click)="descartar()" data-testid="botao-descartar-gravacao">
+          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
           {{ msg.descartarGravacao }}
-        </ion-button>
+        </button>
       } @else {
-        <ion-button
-          class="botao-grande"
-          expand="block"
+        <button
+          type="button"
+          class="btn principal"
           (click)="iniciar()"
           [disabled]="recorder.status() !== 'idle'"
           data-testid="botao-iniciar"
         >
-          <ion-icon slot="start" name="mic-outline" aria-hidden="true"></ion-icon>
+          <ion-icon name="mic-outline" aria-hidden="true"></ion-icon>
           {{ msg.iniciar }}
-        </ion-button>
+        </button>
       }
     </div>
   }

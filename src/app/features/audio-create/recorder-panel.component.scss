@@ -1,62 +1,68 @@
-.painel-gravacao {
+.painel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding-top: 16px;
-
-  .contador {
-    margin: 0;
-    text-align: center;
-    font-size: 3rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-
-    &.gravando {
-      color: var(--ion-color-danger);
-      animation: pulso 1.2s ease-in-out infinite;
-    }
-  }
-
-  .estado-texto {
-    margin: 0;
-    text-align: center;
-    color: var(--ion-color-medium);
-  }
-}
-
-.estado-permissao {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
   gap: 12px;
-  padding-top: 24px;
+  min-height: 100%;
+}
 
-  ion-icon {
-    font-size: 56px;
-    color: var(--ion-color-danger);
+.ondas {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 320px;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    background: var(--superficie-2);
   }
 
-  h2 {
-    margin: 0;
-    font-size: 1.3rem;
+  &::before {
+    box-shadow: 0 0 0 26px var(--superficie);
   }
 
-  p {
-    margin: 0;
+  &.gravando::before,
+  &.gravando::after {
+    background: var(--marca);
+    box-shadow: none;
   }
 
-  ion-button {
-    align-self: stretch;
+  &.gravando::before {
+    animation: propagar 1.8s ease-out infinite;
   }
 }
 
-@keyframes pulso {
-  0%,
-  100% {
-    opacity: 1;
+.contador {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: 3.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  .gravando & {
+    color: var(--marca-tinta);
   }
-  50% {
+}
+
+.situacao {
+  margin: 0 0 16px;
+  font-size: 1.1rem;
+  text-align: center;
+  color: var(--tinta-suave);
+}
+
+@keyframes propagar {
+  from {
     opacity: 0.55;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.55);
   }
 }

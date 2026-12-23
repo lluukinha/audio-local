@@ -1,0 +1,23 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <h1 class="titulo-pagina">{{ msg.configuracoes }}</h1>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <section>
+    <h2>{{ msg.aparencia }}</h2>
+    <ion-toggle
+      justify="space-between"
+      [checked]="theme.tema() === 'escuro'"
+      (ionChange)="mudarTema($event)"
+      data-testid="alternar-tema"
+    >
+      {{ msg.modoEscuro }}
+    </ion-toggle>
+  </section>
+</ion-content>
+
+<ion-footer class="ion-no-border">
+  <app-bottom-nav atual="configuracoes" />
+</ion-footer>

@@ -186,6 +186,44 @@ describe('AudioRepositoryService', () => {
     });
   });
 
+  describe('renomeação', () => {
+    const item = buildStoredItem();
+
+    beforeEach(() => {
+      fake.seed('data', INDEX_PATH, JSON.stringify({ schemaVersion: 1, items: [item] }));
+      fake.seed('data', item.relativePath, 'x');
+    });
+
+    it('altera só o nome e persiste entre "reinicializações"', async () => {
+      const renomeado = await repository.renameAudio(item.id, '  Novo nome ');
+      expect(renomeado).toEqual({ ...item, name: 'Novo nome' });
+
+      const reiniciado = novaInstancia();
+      await reiniciado.init();
+      expect(reiniciado.items()).toEqual([renomeado]);
+      expect(fake.has('data', item.relativePath)).toBeTrue();
+    });
+
+    it('rejeita nome vazio, nome longo e ID inexistente', async () => {
+      for (const [id, nome, mensagem] of [
+        [item.id, '  ', MENSAGENS.nomeObrigatorio],
+        [item.id, 'x'.repeat(101), MENSAGENS.nomeMuitoLongo],
+        ['nao-existe', 'Novo', MENSAGENS.audioNaoEncontrado],
+      ]) {
+        await expectAsync(repository.renameAudio(id, nome)).toBeRejectedWithError(AudioError, mensagem);
+      }
+    });
+
+    it('mantém o nome anterior quando a gravação do índice falha', async () => {
+      fake.failOn('writeTextFile', INDEX_TMP_PATH);
+      await expectAsync(repository.renameAudio(item.id, 'Novo')).toBeRejectedWithError(
+        AudioError,
+        MENSAGENS.renomearFalhou,
+      );
+      expect(repository.getById(item.id)?.name).toBe(item.name);
+    });
+  });
+
   describe('exclusão', () => {
     const a = buildStoredItem({ id: '4bf3a1de-0000-4000-8000-00000000000a' });
     const b = buildStoredItem({ id: '4bf3a1de-0000-4000-8000-00000000000b' });

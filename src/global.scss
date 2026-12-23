@@ -25,16 +25,8 @@
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
-
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+/* Fonte empacotada localmente (o app é offline) */
+@import '@fontsource-variable/dm-sans/opsz.css';
 
 /*
  * Regras globais de acessibilidade e usabilidade do AudioLocal:
@@ -42,20 +34,358 @@
  * quando a fonte do sistema aumenta e respeito à redução de movimento.
  */
 
-ion-button {
-  min-height: 48px;
-  height: auto;
-  white-space: normal;
-  text-transform: none;
+h1,
+h2 {
+  letter-spacing: -0.04em;
 }
 
-ion-item {
+ion-content {
+  --padding-start: 20px;
+  --padding-end: 20px;
+  --padding-top: 8px;
+  --padding-bottom: calc(24px + var(--ion-safe-area-bottom, 0px));
+}
+
+ion-toolbar {
+  --border-width: 0;
   --min-height: 56px;
+  --padding-start: 12px;
+  --padding-end: 12px;
 }
 
-.botao-grande {
+/* Título das telas principais, dentro da barra superior */
+.titulo-pagina {
+  margin: 0;
+  padding: 20px 8px 14px;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+ion-footer {
+  background: var(--fundo);
+}
+
+ion-title {
+  font-weight: 700;
+}
+
+ion-back-button {
+  --color: var(--tinta);
+  min-height: 48px;
+}
+
+/* Botões */
+.btn,
+.btn-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  font: inherit;
+  font-weight: 650;
+  color: var(--tinta);
+  background: var(--superficie-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, filter 0.12s ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &.perigo {
+    color: var(--perigo);
+    background: var(--perigo-fundo);
+  }
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled),
+  .btn-icone:hover:not(:disabled) {
+    filter: brightness(0.95);
+  }
+}
+
+.btn {
+  gap: 10px;
+  width: 100%;
   min-height: 56px;
-  font-size: 1.1rem;
+  padding: 12px 22px;
+  border-radius: 10px;
+  font-size: 1.05rem;
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 1.4rem;
+  }
+
+  &.principal {
+    color: var(--marca-tinta);
+    background: var(--marca);
+  }
+}
+
+.btn-icone {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  font-size: 1.35rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--marca-texto);
+  outline-offset: 2px;
+}
+
+/* Campo de texto: respiro ao redor do rótulo e do valor */
+ion-input.campo.campo {
+  .input-wrapper {
+    min-height: 76px;
+    padding-block: 10px 6px;
+  }
+
+  .input-bottom .counter {
+    color: var(--tinta-suave);
+  }
+}
+
+/* Barra de progresso da reprodução */
+.progresso {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--superficie-2);
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--marca);
+    transition: width 0.25s linear;
+  }
+}
+
+/* Estados de tela inteira: vazio, carregando, não encontrado */
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 8px;
+  text-align: center;
+  color: var(--tinta-suave);
+
+  h2 {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--tinta);
+  }
+
+  p {
+    max-width: 32ch;
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  > ion-icon {
+    font-size: 56px;
+    color: var(--perigo);
+  }
+
+  .btn {
+    margin-top: 16px;
+  }
+}
+
+/* Aviso de falha dentro da página */
+.aviso-erro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  color: var(--perigo);
+  background: var(--perigo-fundo);
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 26px;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+/* Confirmações */
+/* Classe repetida: supera a especificidade dos estilos internos do Ionic. */
+ion-alert.ios.ios.ios {
+  --background: var(--superficie);
+  --max-width: 330px;
+  --width: calc(100% - 48px);
+  --backdrop-opacity: 0.5;
+
+  .alert-wrapper {
+    border-radius: 14px;
+  }
+
+  .alert-head {
+    padding: 26px 24px 8px;
+    text-align: start;
+  }
+
+  .alert-title {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--tinta);
+  }
+
+  .alert-message {
+    max-height: 45vh;
+    padding: 0 24px 22px;
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: start;
+    overflow-wrap: anywhere;
+    color: var(--tinta-suave);
+  }
+
+  .alert-button-group {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 0 18px 18px;
+  }
+
+  .alert-button {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: auto;
+    min-height: 50px;
+    margin: 0;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--tinta);
+    background: var(--superficie-2);
+  }
+
+  .alert-button-inner {
+    white-space: normal;
+  }
+
+  .alert-button-role-confirm {
+    color: var(--marca-tinta);
+    background: var(--marca);
+  }
+
+  .alert-button-role-destructive {
+    color: var(--ion-color-danger-contrast);
+    background: var(--perigo);
+  }
+}
+
+/* Diálogo com campo de texto: a mensagem só aparece para apontar um erro. */
+ion-alert.ios.ios.ios {
+  .alert-message:empty {
+    display: none;
+  }
+
+  .alert-input-group + .alert-button-group,
+  .alert-input-group {
+    padding-top: 6px;
+  }
+
+  .alert-input-group {
+    padding-inline: 18px;
+    padding-bottom: 18px;
+  }
+
+  .alert-input {
+    min-height: 52px;
+    margin: 0;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 1.05rem;
+    color: var(--tinta);
+    background: var(--superficie-2);
+  }
+}
+
+/* Menu de opções da lista */
+ion-popover.menu {
+  --background: var(--superficie);
+  --width: max-content;
+  --min-width: 210px;
+  --backdrop-opacity: 0.18;
+
+  &::part(arrow) {
+    display: none;
+  }
+
+  &::part(content) {
+    border: 0;
+    outline: 0;
+    border-radius: 10px;
+    box-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.45);
+  }
+
+  [role='menu'] {
+    display: grid;
+    padding: 6px;
+  }
+
+  button {
+    min-height: 48px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 550;
+    text-align: start;
+    color: var(--tinta);
+    background: none;
+    cursor: pointer;
+
+    &:hover,
+    &:active {
+      background: var(--superficie-2);
+    }
+
+    &.perigo {
+      color: var(--perigo);
+    }
+  }
+}
+
+/* Avisos */
+ion-toast.aviso {
+  --background: var(--tinta);
+  --color: var(--fundo);
+  --border-radius: 8px;
+  --box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45);
+  font-weight: 600;
+
+  &::part(icon) {
+    font-size: 1.4rem;
+  }
+
+  &.aviso-danger {
+    --background: var(--perigo);
+    --color: var(--ion-color-danger-contrast);
+  }
 }
 
 .visualmente-oculto {

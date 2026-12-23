@@ -7,13 +7,17 @@ import {
   alertCircleOutline,
   arrowBackOutline,
   checkmarkOutline,
+  cogOutline,
   closeOutline,
+  createOutline,
   downloadOutline,
+  ellipsisHorizontal,
   folderOpenOutline,
+  listOutline,
   micOutline,
   musicalNotesOutline,
-  pauseOutline,
-  playOutline,
+  pause,
+  play,
   settingsOutline,
   shareOutline,
   stopOutline,
@@ -24,6 +28,7 @@ import { AudioPlayerService } from './core/services/audio-player.service';
 import { AudioRecorderService } from './core/services/audio-recorder.service';
 import { AudioRepositoryService } from './core/services/audio-repository.service';
 import { IncomingShareService } from './core/services/incoming-share.service';
+import { ThemeService } from './core/services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -34,6 +39,7 @@ export class AppComponent implements OnInit {
   private readonly repository = inject(AudioRepositoryService);
   private readonly incomingShare = inject(IncomingShareService);
   private readonly player = inject(AudioPlayerService);
+  private readonly theme = inject(ThemeService);
   private readonly recorder = inject(AudioRecorderService);
 
   /** Anúncios de reprodução para leitores de tela (região aria-live). */
@@ -45,13 +51,17 @@ export class AppComponent implements OnInit {
       alertCircleOutline,
       arrowBackOutline,
       checkmarkOutline,
+      cogOutline,
       closeOutline,
+      createOutline,
       downloadOutline,
+      ellipsisHorizontal,
       folderOpenOutline,
+      listOutline,
       micOutline,
       musicalNotesOutline,
-      pauseOutline,
-      playOutline,
+      pause,
+      play,
       settingsOutline,
       shareOutline,
       stopOutline,
@@ -60,6 +70,7 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.theme.init();
     void this.bootstrap();
   }
 

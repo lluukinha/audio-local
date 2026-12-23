@@ -8,7 +8,8 @@ import { MENSAGENS } from '../../core/i18n/mensagens';
 import { AudioItem } from '../../core/models/audio-item.model';
 import { AudioDeleteService } from '../../core/services/audio-delete.service';
 import { AudioExportService } from '../../core/services/audio-export.service';
-import { AudioPlayerService } from '../../core/services/audio-player.service';
+import { AudioPlayerService, PlayerState } from '../../core/services/audio-player.service';
+import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
@@ -36,6 +37,7 @@ describe('AudioListPage', () => {
   let fixture: ComponentFixture<AudioListPage>;
   let itemsSignal: WritableSignal<AudioItem[]>;
   let playerStub: {
+    state: WritableSignal<PlayerState>;
     playingKey: string | null;
     isPlaying: (key: string) => boolean;
     isActive: (key: string) => boolean;
@@ -44,12 +46,14 @@ describe('AudioListPage', () => {
   };
   let shareStub: { share: jasmine.Spy };
   let exportStub: { saveCopy: jasmine.Spy };
+  let renameStub: { promptAndRename: jasmine.Spy };
   let deleteStub: { confirmAndDelete: jasmine.Spy };
   let router: Router;
 
   beforeEach(async () => {
     itemsSignal = signal<AudioItem[]>([]);
     playerStub = {
+      state: signal<PlayerState>({ status: 'idle', key: null, positionMs: 0, durationMs: null }),
       playingKey: null,
       isPlaying(key: string) {
         return this.playingKey === key;
@@ -61,6 +65,7 @@ describe('AudioListPage', () => {
       stop: jasmine.createSpy('stop'),
     };
     shareStub = { share: jasmine.createSpy('share').and.resolveTo() };
+    renameStub = { promptAndRename: jasmine.createSpy('promptAndRename').and.resolveTo(null) };
     deleteStub = { confirmAndDelete: jasmine.createSpy('confirmAndDelete').and.resolveTo(true) };
     exportStub = { saveCopy: jasmine.createSpy('saveCopy').and.resolveTo('saved') };
 
@@ -75,6 +80,7 @@ describe('AudioListPage', () => {
         },
         { provide: AudioPlayerService, useValue: playerStub },
         { provide: AudioShareService, useValue: shareStub },
+        { provide: AudioRenameService, useValue: renameStub },
         { provide: AudioDeleteService, useValue: deleteStub },
         { provide: AudioExportService, useValue: exportStub },
         {
@@ -124,11 +130,23 @@ describe('AudioListPage', () => {
     fixture.detectChanges();
 
     const botao = fixture.debugElement.query(By.css('[data-testid="botao-reproduzir"]'));
-    expect(botao.nativeElement.textContent).toContain(MENSAGENS.reproduzir);
+    expect(botao.nativeElement.getAttribute('aria-label')).toBe(`${MENSAGENS.reproduzir} ${item.name}`);
 
     playerStub.playingKey = 'a';
     fixture.detectChanges();
-    expect(botao.nativeElement.textContent).toContain(MENSAGENS.pausar);
+    expect(botao.nativeElement.getAttribute('aria-label')).toBe(`${MENSAGENS.pausar} ${item.name}`);
+  });
+
+  it('mostra a duração e, durante a reprodução, também a posição', () => {
+    itemsSignal.set([buildItem({ id: 'a', durationMs: 65000 })]);
+    fixture.detectChanges();
+    const tempo = fixture.debugElement.query(By.css('[data-testid="tempo"]')).nativeElement;
+    expect(tempo.textContent.trim()).toBe('1:05');
+
+    playerStub.playingKey = 'a';
+    playerStub.state.set({ status: 'playing', key: 'a', positionMs: 12000, durationMs: 65000 });
+    fixture.detectChanges();
+    expect(tempo.textContent.replace(/\s+/g, ' ').trim()).toBe('0:12 / 1:05');
   });
 
   it('chama o player ao tocar em Reproduzir', () => {
@@ -144,40 +162,65 @@ describe('AudioListPage', () => {
     );
   });
 
-  it('navega para os detalhes ao tocar no item', () => {
-    itemsSignal.set([buildItem({ id: 'abc' })]);
-    fixture.detectChanges();
+  function escolherNoMenu(opcao: Parameters<AudioListPage['escolher']>[0], item: AudioItem): void {
+    const page = fixture.componentInstance;
+    page.abrirMenu(item, new MouseEvent('click'));
+    page.escolher(opcao);
+    page.menuFechado();
+  }
 
-    fixture.debugElement.query(By.css('[data-testid="item-audio"]')).nativeElement.click();
-    expect(router.navigate).toHaveBeenCalledWith(['/audios', 'abc']);
+  it('o botão de opções abre o menu sem iniciar a reprodução', () => {
+    const item = buildItem();
+    itemsSignal.set([item]);
+    fixture.detectChanges();
+    fixture.debugElement.query(By.css('[data-testid="botao-opcoes"]')).nativeElement.click();
+    expect(fixture.componentInstance.menuItem()).toEqual(item);
+    expect(playerStub.toggle).not.toHaveBeenCalled();
   });
 
-  it('os botões de ação não disparam a navegação para os detalhes', () => {
-    itemsSignal.set([buildItem({ id: 'abc' })]);
-    fixture.detectChanges();
+  it('cada opção do menu aciona a ação correspondente', () => {
+    const item = buildItem({ id: 'abc' });
+    escolherNoMenu('detalhes', item);
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/audios', 'abc']);
+    escolherNoMenu('renomear', item);
+    expect(renameStub.promptAndRename).toHaveBeenCalledOnceWith(item);
+    escolherNoMenu('compartilhar', item);
+    expect(shareStub.share).toHaveBeenCalledOnceWith(item);
+    escolherNoMenu('salvar-copia', item);
+    expect(exportStub.saveCopy).toHaveBeenCalledOnceWith(item);
+    escolherNoMenu('excluir', item);
+    expect(deleteStub.confirmAndDelete).toHaveBeenCalledOnceWith(item);
+  });
 
-    fixture.debugElement
-      .query(By.css('[data-testid="botao-compartilhar"]'))
-      .nativeElement.click();
-    expect(shareStub.share).toHaveBeenCalled();
+  it('fechar o menu sem escolher não faz nada', () => {
+    fixture.componentInstance.abrirMenu(buildItem(), new MouseEvent('click'));
+    fixture.componentInstance.menuFechado();
+    expect(fixture.componentInstance.menuItem()).toBeNull();
     expect(router.navigate).not.toHaveBeenCalled();
+    expect(deleteStub.confirmAndDelete).not.toHaveBeenCalled();
   });
 
   for (const confirmado of [true, false]) {
-    it(`exclui sem abrir os detalhes (confirmado: ${confirmado})`, async () => {
+    it(`só avisa que excluiu após a confirmação (confirmado: ${confirmado})`, async () => {
       deleteStub.confirmAndDelete.and.resolveTo(confirmado);
-      const item = buildItem({ id: 'abc' });
-      itemsSignal.set([item]);
-      fixture.detectChanges();
-
-      fixture.debugElement.query(By.css('[data-testid="botao-excluir"]')).nativeElement.click();
-      await fixture.whenStable();
-
-      expect(deleteStub.confirmAndDelete).toHaveBeenCalledOnceWith(item);
-      expect(router.navigate).not.toHaveBeenCalled();
+      await fixture.componentInstance.excluir(buildItem());
       expect(TestBed.inject(FeedbackService).success).toHaveBeenCalledTimes(confirmado ? 1 : 0);
     });
   }
+
+  it('mostra o áudio ativo na barra inferior e mantém a reprodução ao abrir seus detalhes', () => {
+    itemsSignal.set([buildItem({ id: 'a', name: 'Tocando' })]);
+    playerStub.playingKey = 'a';
+    playerStub.state.set({ status: 'playing', key: 'a', positionMs: 0, durationMs: null });
+    fixture.detectChanges();
+
+    const barra = fixture.debugElement.query(By.css('[data-testid="tocador-detalhes"]'));
+    expect(barra.nativeElement.textContent).toContain('Tocando');
+    barra.nativeElement.click();
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/audios', 'a']);
+    fixture.componentInstance.ionViewWillLeave();
+    expect(playerStub.stop).not.toHaveBeenCalled();
+  });
 
   it('para a reprodução ao sair da tela', () => {
     fixture.componentInstance.ionViewWillLeave();

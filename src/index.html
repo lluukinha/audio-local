@@ -7,6 +7,16 @@
 
   <base href="/" />
 
+  <script>
+    // Aplica o tema antes da primeira pintura; depois o ThemeService assume.
+    (function () {
+      var tema = null;
+      try { tema = localStorage.getItem('tema'); } catch (e) {}
+      var escuro = tema ? tema === 'escuro' : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.classList.toggle('escuro', escuro);
+    })();
+  </script>
+
   <meta name="color-scheme" content="light dark" />
   <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="format-detection" content="telephone=no" />

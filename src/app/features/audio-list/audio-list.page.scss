@@ -1,93 +1,122 @@
-.botao-adicionar {
-  margin-bottom: 16px;
+.contagem {
+  margin: -8px 8px 14px;
+  color: var(--tinta-suave);
 }
 
-.cartao-erro {
+.audio {
+  position: relative;
+  display: flex;
+  margin: 0 -20px;
+  padding: 0 20px;
+  align-items: center;
+
+  & + & {
+    border-top: 1px solid var(--linha);
+  }
+
+  &.ativo .nome {
+    color: var(--marca-texto);
+  }
+}
+
+/* A própria linha é a barra de progresso do áudio que está tocando. */
+.preenchimento {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--marca-lavada);
+  transition: width 0.25s linear;
+}
+
+.linha {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 14px;
+  align-items: center;
+  min-width: 0;
+  padding: 14px 0;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  color: var(--tinta);
+  background: none;
+  cursor: pointer;
+}
+
+/* Uma linha só; o nome completo aparece nos detalhes. */
+.nome {
+  overflow: hidden;
+  font-size: 1.08rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data {
+  grid-row: 2;
+  font-size: 0.92rem;
+  color: var(--tinta-suave);
+}
+
+.tempo {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta-suave);
+
+  .ativo & {
+    color: var(--marca-texto);
+  }
+}
+
+.opcoes {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: -12px;
+  border: 0;
+  border-radius: 50%;
+  font-size: 1.4rem;
+  color: var(--tinta-suave);
+  background: none;
+  cursor: pointer;
+}
+
+.tocador {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
-  margin-bottom: 16px;
-  border-left: 4px solid var(--ion-color-danger);
+  margin: 8px 20px 12px;
+  padding: 0 18px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
 
-  ion-icon {
-    font-size: 28px;
-    color: var(--ion-color-danger);
-    flex-shrink: 0;
+  .linha {
+    padding: 11px 0 14px;
   }
 
-  p {
-    margin: 0;
-  }
-}
-
-.estado-carregando,
-.estado-vazio {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
-  padding: 48px 16px;
-
-  ion-icon {
-    font-size: 64px;
-    color: var(--ion-color-medium);
+  .nome {
+    font-size: 1rem;
   }
 
-  h2 {
-    margin: 0;
-    font-size: 1.4rem;
-    font-weight: 700;
+  .opcoes {
+    font-size: 1.6rem;
+    color: var(--tinta);
   }
 
-  p {
-    margin: 0;
-    color: var(--ion-color-medium);
-  }
-
-  ion-button {
-    align-self: stretch;
-    margin-top: 12px;
-  }
-}
-
-.cartao-audio {
-  margin: 0 0 16px;
-  padding: 16px;
-
-  &.reproduzindo {
-    border-left: 4px solid var(--ion-color-primary);
-  }
-
-  .cartao-cabecalho {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .nome-audio {
-    margin: 0;
-    font-size: 1.2rem;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
-  .meta-audio {
-    margin: 6px 0 12px;
-    color: var(--ion-color-medium);
-  }
-
-  .acoes-audio {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-
-    ion-button {
-      flex: 1 1 auto;
-      margin: 0;
-    }
+  .progresso {
+    position: absolute;
+    inset: auto 0 0;
+    height: 4px;
+    border-radius: 0;
   }
 }

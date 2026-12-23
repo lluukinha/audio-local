@@ -1,8 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonBackButton,
-  IonButton,
   IonButtons,
   IonContent,
   IonHeader,
@@ -20,6 +19,7 @@ import { AudioItem } from '../../core/models/audio-item.model';
 import { AudioDeleteService } from '../../core/services/audio-delete.service';
 import { AudioExportService } from '../../core/services/audio-export.service';
 import { AudioPlayerService } from '../../core/services/audio-player.service';
+import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
@@ -34,7 +34,6 @@ import { origemLabel } from '../../shared/utils/source-label';
   styleUrls: ['./audio-detail.page.scss'],
   imports: [
     IonBackButton,
-    IonButton,
     IonButtons,
     IonContent,
     IonHeader,
@@ -52,6 +51,7 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
   private readonly player = inject(AudioPlayerService);
   private readonly shareService = inject(AudioShareService);
   private readonly deleteService = inject(AudioDeleteService);
+  private readonly renameService = inject(AudioRenameService);
   private readonly exportService = inject(AudioExportService);
   private readonly feedback = inject(FeedbackService);
   private readonly route = inject(ActivatedRoute);
@@ -65,6 +65,20 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
   readonly naoEncontrado = signal(false);
   readonly exportando = signal(false);
   readonly excluindo = signal(false);
+
+  readonly posicaoMs = computed(() => {
+    const estado = this.player.state();
+    return estado.key === this.item()?.id ? estado.positionMs : 0;
+  });
+  readonly duracaoMs = computed(() => {
+    const item = this.item();
+    const estado = this.player.state();
+    return (estado.key === item?.id ? estado.durationMs : null) ?? item?.durationMs ?? null;
+  });
+  readonly progresso = computed(() => {
+    const total = this.duracaoMs() ?? 0;
+    return total > 0 ? Math.min(100, (this.posicaoMs() / total) * 100) : 0;
+  });
 
   ionViewWillEnter(): void {
     void this.carregar();
@@ -109,6 +123,22 @@ export class AudioDetailPage implements ViewWillEnter, ViewWillLeave {
       await this.shareService.share(item);
     } catch (error) {
       await this.feedback.error(mensagemDeErro(error, 'SHARE_FAILED'));
+    }
+  }
+
+  async renomear(): Promise<void> {
+    const item = this.item();
+    if (!item) {
+      return;
+    }
+    try {
+      const renomeado = await this.renameService.promptAndRename(item);
+      if (renomeado) {
+        this.item.set(renomeado);
+        await this.feedback.success(MENSAGENS.audioRenomeado);
+      }
+    } catch (error) {
+      await this.feedback.error(mensagemDeErro(error, 'RENAME_FAILED'));
     }
   }
 

@@ -56,8 +56,8 @@ Marque cada item ao concluir.
   `audio-library/index.json` e abra o app. Os itens devem ser recuperados a
   partir de `index.backup.json`; nada deve ser apagado.
 - [ ] **15. Reproduzir um e iniciar outro** — Reproduza um áudio na lista e toque
-  em "Reproduzir" em outro. O primeiro deve pausar; somente um toca por vez; o
-  item em reprodução fica destacado com o selo "Reproduzindo".
+  em outro. O primeiro deve pausar; somente um toca por vez; o
+  nome do item em reprodução muda de cor e a barra inferior mostra "Reproduzindo".
 - [ ] **16. Rotação e segundo plano durante operação** — Gire a tela e leve o app
   para segundo plano durante gravação, salvamento e reprodução. A gravação é
   finalizada preservando o trecho; a reprodução pausa; o salvamento conclui sem
@@ -83,11 +83,14 @@ Marque cada item ao concluir.
 - [ ] Sair do cadastro com alterações pede confirmação; "Descartar" limpa os
   temporários (confira `cache/incoming` e `cache/recordings` em build de debug).
 - [ ] Duplo toque rápido em "Salvar áudio" cria apenas um registro.
-- [ ] "Excluir" (na lista e nos detalhes) pede confirmação; "Cancelar" mantém o
+- [ ] "Renomear" (no menu "⋯" da lista e nos detalhes) mostra o nome atual, recusa
+  nome vazio e mantém o novo nome ao reabrir o app e ao compartilhar o arquivo.
+- [ ] "Excluir" (no menu "⋯" da lista e nos detalhes) pede confirmação; "Cancelar" mantém o
   áudio. Ao confirmar, o áudio some da lista, a reprodução dele para e ele não
   volta ao reabrir o app.
 - [ ] Cancelar o seletor de arquivo, o compartilhamento e o "Salvar cópia" não
   mostra mensagens de erro.
-- [ ] Tema escuro do sistema é respeitado nas três telas.
+- [ ] O tema segue o sistema até o usuário mudar "Modo escuro" em Configurações; a
+  escolha vale em todas as telas e permanece ao reabrir o app.
 - [ ] Nenhuma chamada de rede acontece (verifique com o app em modo avião durante
   todos os fluxos).

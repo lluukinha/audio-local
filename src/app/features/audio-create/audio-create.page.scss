@@ -1,66 +1,118 @@
+h1 {
+  margin: 4px 0 22px;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
 form {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 20px;
 }
 
-.botoes-origem {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.campo {
+  --background: var(--superficie);
+  --border-radius: 10px;
+  --border-width: 0;
+  --padding-start: 20px;
+  --padding-end: 20px;
+  --placeholder-color: var(--tinta-suave);
+  --placeholder-opacity: 1;
+  --highlight-color-focused: var(--marca-texto);
+  font-size: 1.1rem;
 
-  ion-button {
-    margin: 0;
+  &.ion-invalid.ion-touched {
+    --background: var(--perigo-fundo);
+  }
+}
+
+.origens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 12px;
+}
+
+.origem {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  padding: 18px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 650;
+  text-align: start;
+  color: var(--tinta);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.selo {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  font-size: 1.7rem;
+  color: var(--tinta);
+  background: var(--superficie-2);
+
+  &.gravar {
+    color: var(--marca-tinta);
+    background: var(--marca);
   }
 }
 
 .sem-anexo {
   margin: 0;
-  padding: 20px;
-  text-align: center;
-  color: var(--ion-color-medium);
-  border: 1px dashed var(--ion-color-medium);
-  border-radius: 12px;
+  padding: 4px 8px;
+  line-height: 1.5;
+  color: var(--tinta-suave);
 }
 
-.cartao-anexo {
-  margin: 0;
-  padding: 16px;
+.anexo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
 
   h2 {
-    margin: 0 0 8px;
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--ion-color-medium);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-
-  .nome-arquivo {
-    margin: 0 0 8px;
+    margin: 0 0 4px;
     font-size: 1.1rem;
-    font-weight: 600;
+    font-weight: 650;
     overflow-wrap: anywhere;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 
-  .meta-arquivo {
-    margin: 0 0 12px;
-    color: var(--ion-color-medium);
-    line-height: 1.6;
+  p {
+    margin: 2px 0 0;
+    font-size: 0.95rem;
+    color: var(--tinta-suave);
   }
 
-  .acoes-anexo {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-
-    ion-button {
-      flex: 1 1 auto;
-      margin: 0;
-    }
+  .btn {
+    grid-column: 1 / -1;
+    min-height: 48px;
   }
 }
 
-.botao-salvar {
-  margin-top: 8px;
+.previa {
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  color: var(--marca-tinta);
+  background: var(--marca);
 }

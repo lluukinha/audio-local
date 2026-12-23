@@ -1,0 +1,20 @@
+h2 {
+  margin: 8px 0 10px;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--tinta-suave);
+}
+
+ion-toggle {
+  --track-background: var(--superficie-2);
+  --track-background-checked: var(--marca);
+  display: block;
+  width: auto;
+  padding: 16px 18px;
+  border-radius: 14px;
+  font-size: 1.08rem;
+  font-weight: 600;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}

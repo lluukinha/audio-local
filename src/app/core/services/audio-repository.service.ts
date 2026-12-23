@@ -153,6 +153,35 @@ export class AudioRepositoryService {
     }
   }
 
+  /** Altera só o nome exibido; o arquivo interno (UUID) permanece o mesmo. */
+  async renameAudio(id: string, name: string): Promise<AudioItem> {
+    await this.init();
+    const validation = validateAudioName(name);
+    if (!validation.valid) {
+      throw new AudioError(validation.error === 'muito-longo' ? 'NAME_TOO_LONG' : 'NAME_REQUIRED');
+    }
+    if (this.savingInProgress) {
+      throw new AudioError('RENAME_FAILED', 'Outra gravação do índice em andamento');
+    }
+    const item = this.getById(id);
+    if (!item) {
+      throw new AudioError('AUDIO_NOT_FOUND');
+    }
+    this.savingInProgress = true;
+    try {
+      const renamed: AudioItem = { ...item, name: validation.value };
+      const newItems = this.itemsSignal().map((existing) => (existing.id === id ? renamed : existing));
+      await this.replaceIndex(newItems);
+      this.itemsSignal.set(newItems);
+      return renamed;
+    } catch (error) {
+      await this.fs.deleteFileIfExists(INDEX_TMP_PATH, 'data');
+      throw new AudioError(this.isNoSpaceError(error) ? 'NO_SPACE' : 'RENAME_FAILED', error);
+    } finally {
+      this.savingInProgress = false;
+    }
+  }
+
   /** Remove temporários abandonados de cache/incoming e cache/recordings. */
   async cleanupTempFiles(excludeRelativePaths: readonly string[] = []): Promise<void> {
     const excluded = new Set(excludeRelativePaths);

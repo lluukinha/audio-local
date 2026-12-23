@@ -1,62 +1,66 @@
-.estado-carregando,
-.estado-nao-encontrado {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
-  padding: 48px 16px;
-
-  ion-icon {
-    font-size: 64px;
-    color: var(--ion-color-danger);
-  }
-
-  h2 {
-    margin: 0;
-    font-size: 1.3rem;
-  }
-
-  ion-button {
-    align-self: stretch;
-    margin-top: 12px;
-  }
-}
-
-.nome-audio {
-  margin: 0 0 20px;
-  font-size: 1.6rem;
-  font-weight: 700;
+h1 {
+  margin: 4px 0 28px;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.15;
   overflow-wrap: anywhere;
+
+  &.longo {
+    font-size: 1.4rem;
+  }
 }
 
-.detalhes {
-  margin: 0 0 24px;
+.tempo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta-suave);
 
-  .linha {
-    padding: 10px 0;
-    border-bottom: 1px solid rgba(var(--ion-color-medium-rgb), 0.25);
-  }
-
-  dt {
-    font-size: 0.9rem;
-    color: var(--ion-color-medium);
-    margin-bottom: 2px;
-  }
-
-  dd {
-    margin: 0;
-    font-size: 1.05rem;
-    overflow-wrap: anywhere;
+  .progresso {
+    flex: 0 0 100%;
   }
 }
 
 .acoes {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 10px;
+  margin: 12px 0 28px;
 
-  ion-button {
-    margin: 0;
+  .btn {
+    padding: 12px 10px;
+    font-size: 1rem;
   }
+}
+
+dl {
+  margin: 0;
+  padding: 6px 20px;
+  border-radius: 14px;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+
+  > div {
+    padding: 14px 0;
+
+    & + div {
+      border-top: 1px solid var(--linha);
+    }
+  }
+}
+
+dt {
+  margin-bottom: 3px;
+  font-size: 0.9rem;
+  color: var(--tinta-suave);
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }

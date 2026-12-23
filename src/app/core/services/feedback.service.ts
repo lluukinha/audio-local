@@ -12,6 +12,17 @@ export interface ConfirmOptions {
   destructive?: boolean;
 }
 
+export interface PromptOptions {
+  header: string;
+  label: string;
+  value: string;
+  maxLength: number;
+  confirmText: string;
+  cancelText: string;
+  /** Mensagem de erro para o texto digitado, ou `null` se for válido. */
+  validate: (value: string) => string | null;
+}
+
 /**
  * Centraliza toasts, alertas de confirmação, feedback tátil e sonoro.
  * O tom sonoro só é emitido quando nenhum áudio está em reprodução e o
@@ -54,6 +65,47 @@ export class FeedbackService {
     return role !== 'cancel' && role !== 'backdrop';
   }
 
+  /** Pede um texto ao usuário. Retorna `null` se ele cancelar. */
+  async prompt(options: PromptOptions): Promise<string | null> {
+    const alert = await this.alertCtrl.create({
+      header: options.header,
+      inputs: [
+        {
+          name: 'valor',
+          type: 'text',
+          value: options.value,
+          attributes: { maxlength: options.maxLength, 'aria-label': options.label },
+        },
+      ],
+      buttons: [
+        { text: options.cancelText, role: 'cancel' },
+        {
+          text: options.confirmText,
+          role: 'confirm',
+          handler: (dados: { valor: string }) => {
+            const erro = options.validate(dados.valor);
+            if (erro !== null) {
+              // Mantém o diálogo aberto e explica o problema.
+              alert.message = erro;
+              return false;
+            }
+            return true;
+          },
+        },
+      ],
+    });
+    alert.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+        event.preventDefault();
+        alert.querySelector<HTMLButtonElement>('.alert-button-role-confirm')?.click();
+      }
+    });
+    await alert.present();
+    alert.querySelector('input')?.focus();
+    const { data, role } = await alert.onDidDismiss<{ values: { valor: string } }>();
+    return role === 'confirm' && data ? data.values.valor : null;
+  }
+
   private async presentToast(
     message: string,
     color: 'success' | 'danger' | 'medium',
@@ -62,8 +114,9 @@ export class FeedbackService {
     const toast = await this.toastCtrl.create({
       message,
       duration: durationMs,
-      position: 'bottom',
-      color,
+      position: 'top',
+      icon: color === 'success' ? 'checkmark-outline' : 'alert-circle-outline',
+      cssClass: ['aviso', `aviso-${color}`],
       htmlAttributes: { 'aria-live': 'polite' },
     });
     await toast.present();
