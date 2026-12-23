@@ -17,6 +17,7 @@ import {
 import { mensagemDeErro } from '../../core/errors/audio-error';
 import { MENSAGENS } from '../../core/i18n/mensagens';
 import { AudioItem } from '../../core/models/audio-item.model';
+import { AudioDeleteService } from '../../core/services/audio-delete.service';
 import { AudioExportService } from '../../core/services/audio-export.service';
 import { AudioPlayerService } from '../../core/services/audio-player.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
@@ -47,6 +48,7 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
   private readonly repository = inject(AudioRepositoryService);
   private readonly player = inject(AudioPlayerService);
   private readonly shareService = inject(AudioShareService);
+  private readonly deleteService = inject(AudioDeleteService);
   private readonly exportService = inject(AudioExportService);
   private readonly feedback = inject(FeedbackService);
   private readonly router = inject(Router);
@@ -56,6 +58,7 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
   readonly erroCarregamento = this.repository.loadError;
   readonly carregando = signal(true);
   readonly exportandoId = signal<string | null>(null);
+  readonly excluindoId = signal<string | null>(null);
 
   ionViewWillEnter(): void {
     void this.repository
@@ -104,6 +107,23 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
       await this.shareService.share(item);
     } catch (error) {
       await this.feedback.error(mensagemDeErro(error, 'SHARE_FAILED'));
+    }
+  }
+
+  async excluir(item: AudioItem, event: Event): Promise<void> {
+    event.stopPropagation();
+    if (this.excluindoId() !== null) {
+      return;
+    }
+    this.excluindoId.set(item.id);
+    try {
+      if (await this.deleteService.confirmAndDelete(item)) {
+        await this.feedback.success(MENSAGENS.audioExcluido);
+      }
+    } catch (error) {
+      await this.feedback.error(mensagemDeErro(error, 'DELETE_FAILED'));
+    } finally {
+      this.excluindoId.set(null);
     }
   }
 

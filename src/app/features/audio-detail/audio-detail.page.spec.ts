@@ -5,7 +5,9 @@ import { provideIonicAngular } from '@ionic/angular/standalone';
 
 import { MENSAGENS } from '../../core/i18n/mensagens';
 import { AudioItem } from '../../core/models/audio-item.model';
+import { AudioDeleteService } from '../../core/services/audio-delete.service';
 import { AudioExportService } from '../../core/services/audio-export.service';
+import { AudioError } from '../../core/errors/audio-error';
 import { AudioPlayerService } from '../../core/services/audio-player.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
@@ -52,6 +54,10 @@ describe('AudioDetailPage', () => {
           },
         },
         { provide: AudioShareService, useValue: { share: jasmine.createSpy('share') } },
+        {
+          provide: AudioDeleteService,
+          useValue: { confirmAndDelete: jasmine.createSpy('confirmAndDelete').and.resolveTo(true) },
+        },
         { provide: AudioExportService, useValue: { saveCopy: jasmine.createSpy('saveCopy') } },
         {
           provide: FeedbackService,
@@ -93,6 +99,25 @@ describe('AudioDetailPage', () => {
     const navSpy = spyOn(router, 'navigateByUrl').and.resolveTo(true);
     fixture.debugElement.query(By.css('[data-testid="botao-voltar-lista"]')).nativeElement.click();
     expect(navSpy).toHaveBeenCalledWith('/audios');
+  });
+
+  it('volta para a lista depois de excluir', async () => {
+    const fixture = await setup('existe');
+    const navSpy = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    fixture.debugElement.query(By.css('[data-testid="botao-excluir"]')).nativeElement.click();
+    await fixture.whenStable();
+    expect(navSpy).toHaveBeenCalledWith('/audios', { replaceUrl: true });
+  });
+
+  it('permanece na tela e avisa quando a exclusão falha', async () => {
+    const fixture = await setup('existe');
+    const navSpy = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    (TestBed.inject(AudioDeleteService).confirmAndDelete as jasmine.Spy).and.rejectWith(
+      new AudioError('DELETE_FAILED'),
+    );
+    await fixture.componentInstance.excluir();
+    expect(navSpy).not.toHaveBeenCalled();
+    expect(TestBed.inject(FeedbackService).error).toHaveBeenCalledWith(MENSAGENS.excluirFalhou);
   });
 
   it('para a reprodução ao sair da tela', async () => {

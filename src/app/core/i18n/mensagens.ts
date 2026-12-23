@@ -13,6 +13,7 @@ export const MENSAGENS = {
   salvarFalhou: 'Não foi possível salvar o áudio.',
   reproduzirFalhou: 'Não foi possível reproduzir o áudio.',
   compartilharFalhou: 'Não foi possível compartilhar o áudio.',
+  excluirFalhou: 'Não foi possível excluir o áudio.',
   salvarCopiaFalhou: 'Não foi possível salvar a cópia.',
   arquivoOriginalNaoEncontrado: 'O arquivo original não foi encontrado.',
   apenasUmAudio: 'Esta versão permite importar apenas um áudio por vez.',
@@ -28,6 +29,7 @@ export const MENSAGENS = {
 
   // Sucesso e informações
   audioSalvo: 'Áudio salvo com sucesso.',
+  audioExcluido: 'Áudio excluído com sucesso.',
   copiaSalva: 'Cópia salva com sucesso.',
   audioRecebido: 'Áudio recebido. Revise o nome e salve.',
 
@@ -39,6 +41,8 @@ export const MENSAGENS = {
   substituirTitulo: 'Substituir arquivo?',
   substituirTexto: 'Já existe um áudio anexado. Deseja substituí-lo pelo novo arquivo?',
   substituirConfirmar: 'Substituir',
+  excluirTitulo: 'Excluir áudio?',
+  excluirTexto: 'será excluído definitivamente deste aplicativo. Esta ação não pode ser desfeita.',
   cancelar: 'Cancelar',
 
   // Permissão do microfone
@@ -57,6 +61,7 @@ export const MENSAGENS = {
   pausar: 'Pausar',
   compartilhar: 'Compartilhar',
   salvarCopia: 'Salvar cópia',
+  excluir: 'Excluir',
   salvarAudio: 'Salvar áudio',
   gravarAudio: 'Gravar áudio',
   selecionarArquivo: 'Selecionar arquivo',

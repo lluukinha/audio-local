@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { AudioError } from '../errors/audio-error';
+import { MENSAGENS } from '../i18n/mensagens';
 import { AttachedAudio, AudioItem } from '../models/audio-item.model';
 import { FakeFilesystemService } from '../../testing/fake-filesystem.service';
 import {
@@ -183,6 +184,62 @@ describe('AudioRepositoryService', () => {
       expect(arquivos).toEqual([]);
       expect(repository.items()).toEqual([]);
     });
+  });
+
+  describe('exclusão', () => {
+    const a = buildStoredItem({ id: '4bf3a1de-0000-4000-8000-00000000000a' });
+    const b = buildStoredItem({ id: '4bf3a1de-0000-4000-8000-00000000000b' });
+
+    beforeEach(() => {
+      fake.seed('data', INDEX_PATH, JSON.stringify({ schemaVersion: 1, items: [a, b] }));
+      fake.seed('data', a.relativePath, 'x');
+      fake.seed('data', b.relativePath, 'x');
+    });
+
+    it('remove o registro, o arquivo e a citação no backup, preservando os demais', async () => {
+      await repository.deleteAudio(a.id);
+
+      expect(repository.items().map((i) => i.id)).toEqual([b.id]);
+      expect(fake.has('data', a.relativePath)).toBeFalse();
+      expect(fake.has('data', b.relativePath)).toBeTrue();
+      expect(fake.read('data', BACKUP_PATH)).not.toContain(a.id);
+
+      const reiniciado = novaInstancia();
+      await reiniciado.init();
+      expect(reiniciado.items().map((i) => i.id)).toEqual([b.id]);
+    });
+
+    it('exclui um registro cujo arquivo já não existe', async () => {
+      fake.files.delete(`data:${a.relativePath}`);
+      await repository.deleteAudio(a.id);
+      expect(repository.getById(a.id)).toBeUndefined();
+    });
+
+    it('rejeita ID inexistente', async () => {
+      await expectAsync(repository.deleteAudio('nao-existe')).toBeRejectedWithError(
+        AudioError,
+        MENSAGENS.audioNaoEncontrado,
+      );
+    });
+
+    for (const [metodo, caminho] of [
+      ['writeTextFile', INDEX_TMP_PATH],
+      ['rename', INDEX_PATH],
+    ]) {
+      it(`preserva registro e arquivo quando ${metodo} do índice falha`, async () => {
+        fake.failOn(metodo, caminho);
+        await expectAsync(repository.deleteAudio(a.id)).toBeRejectedWithError(
+          AudioError,
+          MENSAGENS.excluirFalhou,
+        );
+        expect(repository.items().length).toBe(2);
+        expect(fake.has('data', a.relativePath)).toBeTrue();
+
+        const reiniciado = novaInstancia();
+        await reiniciado.init();
+        expect(reiniciado.items().length).toBe(2);
+      });
+    }
   });
 
   describe('recuperação do índice', () => {

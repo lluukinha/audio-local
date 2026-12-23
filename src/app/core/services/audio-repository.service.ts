@@ -111,6 +111,48 @@ export class AudioRepositoryService {
     }
   }
 
+  /**
+   * Exclui um áudio: primeiro grava o índice sem o registro e só depois apaga
+   * o arquivo, para que uma falha nunca deixe um registro sem áudio.
+   */
+  async deleteAudio(id: string): Promise<void> {
+    await this.init();
+    if (this.savingInProgress) {
+      throw new AudioError('DELETE_FAILED', 'Outra gravação do índice em andamento');
+    }
+    const item = this.getById(id);
+    if (!item) {
+      throw new AudioError('AUDIO_NOT_FOUND');
+    }
+    this.savingInProgress = true;
+    try {
+      const newItems = this.itemsSignal().filter((existing) => existing.id !== id);
+      try {
+        await this.replaceIndex(newItems);
+      } catch (error) {
+        await this.fs.deleteFileIfExists(INDEX_TMP_PATH, 'data');
+        throw new AudioError('DELETE_FAILED', error);
+      }
+      this.itemsSignal.set(newItems);
+
+      if (isSafeRelativePath(item.relativePath)) {
+        await this.fs.deleteFileIfExists(item.relativePath, 'data');
+        if (await this.fs.exists(item.relativePath, 'data')) {
+          await this.logLocalError(`arquivo do áudio excluído ${id} não pôde ser apagado`);
+        }
+      }
+      // O backup também deixa de citar o áudio, para que uma recuperação futura
+      // não traga de volta um registro sem arquivo.
+      try {
+        await this.fs.writeTextFile(BACKUP_PATH, 'data', this.serializeIndex(newItems));
+      } catch {
+        await this.logLocalError('backup do índice não atualizado após exclusão');
+      }
+    } finally {
+      this.savingInProgress = false;
+    }
+  }
+
   /** Remove temporários abandonados de cache/incoming e cache/recordings. */
   async cleanupTempFiles(excludeRelativePaths: readonly string[] = []): Promise<void> {
     const excluded = new Set(excludeRelativePaths);
@@ -273,7 +315,6 @@ export class AudioRepositoryService {
 
     let stagingCreated = false;
     let finalCreated = false;
-    let tmpIndexCreated = false;
 
     try {
       await this.fs.copy(attached.tempRelativePath, 'cache', stagingPath, 'data');
@@ -303,29 +344,9 @@ export class AudioRepositoryService {
         item.durationMs = Math.round(attached.durationMs);
       }
 
-      const newIndex: AudioLibraryIndex = {
-        schemaVersion: AUDIO_LIBRARY_SCHEMA_VERSION,
-        items: [...this.itemsSignal(), item],
-      };
-
-      await this.fs.writeTextFile(INDEX_TMP_PATH, 'data', JSON.stringify(newIndex));
-      tmpIndexCreated = true;
-      const verification = parseAudioLibraryIndex(await this.fs.readTextFile(INDEX_TMP_PATH, 'data'));
-      if (!verification) {
-        throw new AudioError('SAVE_FAILED', 'Índice temporário inválido');
-      }
-
-      const currentIndex: AudioLibraryIndex = {
-        schemaVersion: AUDIO_LIBRARY_SCHEMA_VERSION,
-        items: this.itemsSignal(),
-      };
-      await this.fs.writeTextFile(BACKUP_PATH, 'data', JSON.stringify(currentIndex));
-
-      await this.fs.deleteFileIfExists(INDEX_PATH, 'data');
-      await this.fs.rename(INDEX_TMP_PATH, 'data', INDEX_PATH, 'data');
-      tmpIndexCreated = false;
-
-      this.itemsSignal.set(newIndex.items);
+      const newItems = [...this.itemsSignal(), item];
+      await this.replaceIndex(newItems);
+      this.itemsSignal.set(newItems);
       await this.fs.deleteFileIfExists(attached.tempRelativePath, 'cache');
       return item;
     } catch (error) {
@@ -335,14 +356,28 @@ export class AudioRepositoryService {
       if (finalCreated) {
         await this.fs.deleteFileIfExists(finalPath, 'data');
       }
-      if (tmpIndexCreated) {
-        await this.fs.deleteFileIfExists(INDEX_TMP_PATH, 'data');
-      }
+      await this.fs.deleteFileIfExists(INDEX_TMP_PATH, 'data');
       if (error instanceof AudioError) {
         throw error;
       }
       throw new AudioError(this.isNoSpaceError(error) ? 'NO_SPACE' : 'SAVE_FAILED', error);
     }
+  }
+
+  /** Grava e valida o índice temporário, preserva o backup e troca o index.json. */
+  private async replaceIndex(newItems: AudioItem[]): Promise<void> {
+    await this.fs.writeTextFile(INDEX_TMP_PATH, 'data', this.serializeIndex(newItems));
+    if (!parseAudioLibraryIndex(await this.fs.readTextFile(INDEX_TMP_PATH, 'data'))) {
+      throw new Error('Índice temporário inválido');
+    }
+    await this.fs.writeTextFile(BACKUP_PATH, 'data', this.serializeIndex(this.itemsSignal()));
+    await this.fs.deleteFileIfExists(INDEX_PATH, 'data');
+    await this.fs.rename(INDEX_TMP_PATH, 'data', INDEX_PATH, 'data');
+  }
+
+  private serializeIndex(items: AudioItem[]): string {
+    const index: AudioLibraryIndex = { schemaVersion: AUDIO_LIBRARY_SCHEMA_VERSION, items };
+    return JSON.stringify(index);
   }
 
   private isNoSpaceError(error: unknown): boolean {

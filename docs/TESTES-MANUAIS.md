@@ -83,6 +83,9 @@ Marque cada item ao concluir.
 - [ ] Sair do cadastro com alterações pede confirmação; "Descartar" limpa os
   temporários (confira `cache/incoming` e `cache/recordings` em build de debug).
 - [ ] Duplo toque rápido em "Salvar áudio" cria apenas um registro.
+- [ ] "Excluir" (na lista e nos detalhes) pede confirmação; "Cancelar" mantém o
+  áudio. Ao confirmar, o áudio some da lista, a reprodução dele para e ele não
+  volta ao reabrir o app.
 - [ ] Cancelar o seletor de arquivo, o compartilhamento e o "Salvar cópia" não
   mostra mensagens de erro.
 - [ ] Tema escuro do sistema é respeitado nas três telas.

@@ -95,6 +95,17 @@
               }
               {{ msg.salvarCopia }}
             </ion-button>
+            <ion-button
+              fill="outline"
+              color="danger"
+              (click)="excluir(item, $event)"
+              [disabled]="excluindoId() === item.id"
+              [attr.aria-label]="msg.excluir + ' ' + item.name"
+              data-testid="botao-excluir"
+            >
+              <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
+              {{ msg.excluir }}
+            </ion-button>
           </div>
         </ion-card>
       }

@@ -6,6 +6,7 @@ import { provideIonicAngular } from '@ionic/angular/standalone';
 
 import { MENSAGENS } from '../../core/i18n/mensagens';
 import { AudioItem } from '../../core/models/audio-item.model';
+import { AudioDeleteService } from '../../core/services/audio-delete.service';
 import { AudioExportService } from '../../core/services/audio-export.service';
 import { AudioPlayerService } from '../../core/services/audio-player.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
@@ -43,6 +44,7 @@ describe('AudioListPage', () => {
   };
   let shareStub: { share: jasmine.Spy };
   let exportStub: { saveCopy: jasmine.Spy };
+  let deleteStub: { confirmAndDelete: jasmine.Spy };
   let router: Router;
 
   beforeEach(async () => {
@@ -59,6 +61,7 @@ describe('AudioListPage', () => {
       stop: jasmine.createSpy('stop'),
     };
     shareStub = { share: jasmine.createSpy('share').and.resolveTo() };
+    deleteStub = { confirmAndDelete: jasmine.createSpy('confirmAndDelete').and.resolveTo(true) };
     exportStub = { saveCopy: jasmine.createSpy('saveCopy').and.resolveTo('saved') };
 
     await TestBed.configureTestingModule({
@@ -72,6 +75,7 @@ describe('AudioListPage', () => {
         },
         { provide: AudioPlayerService, useValue: playerStub },
         { provide: AudioShareService, useValue: shareStub },
+        { provide: AudioDeleteService, useValue: deleteStub },
         { provide: AudioExportService, useValue: exportStub },
         {
           provide: FeedbackService,
@@ -158,6 +162,22 @@ describe('AudioListPage', () => {
     expect(shareStub.share).toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
   });
+
+  for (const confirmado of [true, false]) {
+    it(`exclui sem abrir os detalhes (confirmado: ${confirmado})`, async () => {
+      deleteStub.confirmAndDelete.and.resolveTo(confirmado);
+      const item = buildItem({ id: 'abc' });
+      itemsSignal.set([item]);
+      fixture.detectChanges();
+
+      fixture.debugElement.query(By.css('[data-testid="botao-excluir"]')).nativeElement.click();
+      await fixture.whenStable();
+
+      expect(deleteStub.confirmAndDelete).toHaveBeenCalledOnceWith(item);
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(TestBed.inject(FeedbackService).success).toHaveBeenCalledTimes(confirmado ? 1 : 0);
+    });
+  }
 
   it('para a reprodução ao sair da tela', () => {
     fixture.componentInstance.ionViewWillLeave();

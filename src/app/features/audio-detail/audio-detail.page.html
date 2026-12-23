@@ -86,6 +86,18 @@
         }
         {{ msg.salvarCopia }}
       </ion-button>
+      <ion-button
+        class="botao-grande"
+        expand="block"
+        fill="outline"
+        color="danger"
+        (click)="excluir()"
+        [disabled]="excluindo()"
+        data-testid="botao-excluir"
+      >
+        <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
+        {{ msg.excluir }}
+      </ion-button>
     </div>
   }
 </ion-content>
