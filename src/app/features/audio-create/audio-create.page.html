@@ -30,23 +30,6 @@
       autocapitalize="sentences"
     ></ion-input>
 
-    <div class="origens">
-      <button type="button" class="origem" (click)="gravar()" [disabled]="salvando()" data-testid="botao-gravar">
-        <span class="selo gravar"><ion-icon name="mic-outline" aria-hidden="true"></ion-icon></span>
-        {{ msg.gravarAudio }}
-      </button>
-      <button
-        type="button"
-        class="origem"
-        (click)="selecionarArquivo()"
-        [disabled]="salvando()"
-        data-testid="botao-selecionar"
-      >
-        <span class="selo"><ion-icon name="folder-open-outline" aria-hidden="true"></ion-icon></span>
-        {{ msg.selecionarArquivo }}
-      </button>
-    </div>
-
     @if (anexo(); as arquivo) {
       <section class="anexo" [attr.aria-label]="msg.arquivoAnexado" data-testid="cartao-anexo">
         <button
@@ -83,6 +66,23 @@
     } @else {
       <p class="sem-anexo" data-testid="sem-anexo">{{ msg.semAnexo }}</p>
     }
+
+    <div class="origens">
+      <button type="button" class="origem" (click)="gravar()" [disabled]="salvando()" data-testid="botao-gravar">
+        <span class="selo gravar"><ion-icon name="mic-outline" aria-hidden="true"></ion-icon></span>
+        {{ msg.gravarAudio }}
+      </button>
+      <button
+        type="button"
+        class="origem"
+        (click)="selecionarArquivo()"
+        [disabled]="salvando()"
+        data-testid="botao-selecionar"
+      >
+        <span class="selo"><ion-icon name="folder-open-outline" aria-hidden="true"></ion-icon></span>
+        {{ msg.selecionarArquivo }}
+      </button>
+    </div>
 
     <button type="submit" class="btn principal" [disabled]="!podeSalvar()" data-testid="botao-salvar">
       @if (salvando()) {
