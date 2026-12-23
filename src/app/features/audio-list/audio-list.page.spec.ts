@@ -124,6 +124,38 @@ describe('AudioListPage', () => {
     expect(fixture.debugElement.query(By.css('[data-testid="estado-vazio"]'))).toBeNull();
   });
 
+  it('filtra pelo nome e pela transcrição e limpa a busca', () => {
+    itemsSignal.set([
+      buildItem({ id: 'a', name: 'Vovó' }),
+      buildItem({ id: 'b', name: 'Reunião', transcription: 'A decisão ficou para quinta.' }),
+    ]);
+    fixture.detectChanges();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const linhas = () =>
+      Array.from(raiz.querySelectorAll('[data-testid="item-audio"] .nome'), (e) => e.textContent);
+    const buscar = (texto: string) => {
+      const campo = raiz.querySelector<HTMLInputElement>('[data-testid="campo-busca"]')!;
+      campo.value = texto;
+      campo.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+
+    buscar('vovo');
+    expect(linhas()).toEqual(['Vovó']);
+    expect(raiz.querySelector('[data-testid="trecho"]')).toBeNull();
+
+    buscar('decisao');
+    expect(linhas()).toEqual(['Reunião']);
+    expect(raiz.querySelector('[data-testid="trecho"]')?.textContent).toContain('decisão');
+
+    buscar('xyz');
+    expect(raiz.querySelector('[data-testid="sem-resultados"]')).not.toBeNull();
+
+    raiz.querySelector<HTMLElement>('[data-testid="botao-limpar-busca"]')!.click();
+    fixture.detectChanges();
+    expect(linhas()).toEqual(['Vovó', 'Reunião']);
+  });
+
   it('alterna o rótulo entre Reproduzir e Pausar', () => {
     const item = buildItem({ id: 'a' });
     itemsSignal.set([item]);

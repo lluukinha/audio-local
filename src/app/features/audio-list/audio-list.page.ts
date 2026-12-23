@@ -25,6 +25,7 @@ import { FeedbackService } from '../../core/services/feedback.service';
 import { BottomNavComponent } from '../../shared/components/bottom-nav.component';
 import { AudioDatePipe } from '../../shared/pipes/audio-date.pipe';
 import { DuracaoPipe } from '../../shared/pipes/duration.pipe';
+import { buscarAudios } from '../../shared/utils/audio-search';
 
 type OpcaoId = 'detalhes' | 'renomear' | 'compartilhar' | 'salvar-copia' | 'excluir';
 
@@ -57,6 +58,8 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
 
   readonly msg = MENSAGENS;
   readonly itens = this.repository.items;
+  readonly busca = signal('');
+  readonly resultados = computed(() => buscarAudios(this.itens(), this.busca()));
   readonly erroCarregamento = this.repository.loadError;
   readonly carregando = signal(true);
   readonly exportandoId = signal<string | null>(null);
@@ -156,6 +159,15 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
   abrirDetalhes(item: AudioItem): void {
     this.manterReproducao = this.estaAtivo(item);
     void this.router.navigate(['/audios', item.id]);
+  }
+
+  onBusca(event: Event): void {
+    this.busca.set((event.target as HTMLInputElement).value);
+  }
+
+  limparBusca(campo: HTMLInputElement): void {
+    this.busca.set('');
+    campo.focus();
   }
 
   adicionar(): void {

@@ -83,6 +83,8 @@ Marque cada item ao concluir.
 - [ ] Sair do cadastro com alterações pede confirmação; "Descartar" limpa os
   temporários (confira `cache/incoming` e `cache/recordings` em build de debug).
 - [ ] Duplo toque rápido em "Salvar áudio" cria apenas um registro.
+- [ ] A busca da lista encontra pelo nome, sem acentos, e por uma palavra dita em um
+  áudio já transcrito (mostrando o trecho). O "x" limpa a busca.
 - [ ] "Renomear" (no menu "⋯" da lista e nos detalhes) mostra o nome atual, recusa
   nome vazio e mantém o novo nome ao reabrir o app e ao compartilhar o arquivo.
 - [ ] "Excluir" (no menu "⋯" da lista e nos detalhes) pede confirmação; "Cancelar" mantém o

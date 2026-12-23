@@ -2,9 +2,36 @@
   <ion-toolbar>
     <h1 class="titulo-pagina">{{ msg.meusAudios }}</h1>
     @if (itens().length > 0) {
-      <p class="contagem">
-        {{ itens().length }} {{ itens().length === 1 ? msg.contagemUm : msg.contagemVarios }}
+      <p class="contagem" role="status">
+        {{ resultados().length }} {{ resultados().length === 1 ? msg.contagemUm : msg.contagemVarios }}
       </p>
+      <div class="busca">
+        <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+        <input
+          #campoBusca
+          type="search"
+          [value]="busca()"
+          (input)="onBusca($event)"
+          (keydown.enter)="campoBusca.blur()"
+          [placeholder]="msg.buscar"
+          [attr.aria-label]="msg.buscar"
+          autocomplete="off"
+          enterkeyhint="search"
+          data-testid="campo-busca"
+        />
+        @if (busca()) {
+          <button
+            type="button"
+            class="opcoes"
+            (click)="limparBusca(campoBusca)"
+            [attr.aria-label]="msg.limparBusca"
+            [title]="msg.limparBusca"
+            data-testid="botao-limpar-busca"
+          >
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        }
+      </div>
     }
   </ion-toolbar>
 </ion-header>
@@ -31,9 +58,15 @@
         {{ msg.adicionarPrimeiroAudio }}
       </button>
     </div>
+  } @else if (resultados().length === 0) {
+    <div class="estado" data-testid="sem-resultados">
+      <h2>{{ msg.nenhumResultado }}</h2>
+      <p>{{ msg.nenhumResultadoDetalhe }}</p>
+    </div>
   } @else {
     <div role="list" [attr.aria-label]="msg.listaDeAudios">
-      @for (item of itens(); track item.id) {
+      @for (resultado of resultados(); track resultado.item.id) {
+        @let item = resultado.item;
         <div role="listitem" class="audio" [class.ativo]="estaAtivo(item)" data-testid="item-audio">
           @if (estaAtivo(item)) {
             <span class="preenchimento" aria-hidden="true" [style.width.%]="progresso(item)"></span>
@@ -48,6 +81,9 @@
           >
             <span class="nome">{{ item.name }}</span>
             <span class="data">{{ item.addedAt | audioDate }}</span>
+            @if (resultado.trecho) {
+              <span class="trecho" data-testid="trecho">{{ resultado.trecho }}</span>
+            }
             <span class="tempo" data-testid="tempo">
               @if (estaAtivo(item)) {
                 {{ posicaoMs() | duracao }} /

@@ -305,14 +305,14 @@ npm test                                        # modo watch (Chrome)
 npx ng test --watch=false --browsers=ChromeHeadless   # execução única
 ```
 
-157 testes (unitários + componentes) cobrem: validação de nome, sanitização de
+163 testes (unitários + componentes) cobrem: validação de nome, sanitização de
 exportação, UUID/nome interno, ordenação por data, leitura/escrita do índice,
 recuperação por backup, rollback do salvamento, detecção de arquivo ausente,
 reconciliação, normalização de importações, deduplicação de eventos, estado do
 player, reprodução única, estados da lista, validação do cadastro, botão salvar
 desabilitado, alternância Reproduzir/Pausar, navegação, ID
 inexistente, renomeação,
-exclusão, tema claro/escuro, idioma e transcrição (com um worker simulado; o modelo
+exclusão, busca, tema claro/escuro, idioma e transcrição (com um worker simulado; o modelo
 real só é exercitado no app).
 
 ## 11. Geração de builds
