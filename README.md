@@ -111,7 +111,7 @@ pendente). Datas são armazenadas em UTC ISO 8601 e exibidas no fuso local em
 | --- | --- | --- |
 | `@ionic/angular` | ^8 | Componentes de UI acessíveis, tema claro/escuro do sistema, empacotados localmente (sem CDN). |
 | `@angular/*` | 20.3.x | Framework com standalone components, signals e strict mode. |
-| `@capacitor/core` / `@capacitor/cli` | 8.4.x | Ponte nativa estável e compatível com Ionic 8/Angular 20. |
+| `@capacitor/core` / `@capacitor/cli` | 8.7.x | Ponte nativa estável e compatível com Ionic 8/Angular 20. |
 | `@capacitor/android` / `@capacitor/ios` | 8.x | Plataformas nativas. |
 | `@capacitor/filesystem` | 8.1.x | Leitura/escrita do índice, cópia/movimentação por streaming nativo (sem base64 nas plataformas nativas). |
 | `@capacitor/share` | 8.0.x | Folha nativa de compartilhamento (FileProvider no Android, UIActivityViewController no iOS). |
@@ -152,7 +152,8 @@ android/app/src/main/java/com/lucasdev/audiolocal/
   plugin/AudioLocalNativePlugin.kt
 
 ios/App/App/
-  AudioLocalNativePlugin.swift, MainViewController.swift, App.entitlements
+  AudioLocalNativePlugin.swift, MainViewController.swift, SceneDelegate.swift,
+  App.entitlements, PrivacyInfo.xcprivacy, {en,pt-BR}.lproj/InfoPlist.strings
 ios/App/ShareExtension/
   ShareViewController.swift, Info.plist, ShareExtension.entitlements
 ```
@@ -161,7 +162,7 @@ ios/App/ShareExtension/
 
 ## 4. Instalação
 
-Pré-requisitos gerais: **Node.js 20+** e npm.
+Pré-requisitos gerais: **Node.js 22+** e npm.
 
 ```bash
 npm install
@@ -207,54 +208,33 @@ Observações:
 
 ## 7. Execução no iOS
 
-Pré-requisitos: macOS com Xcode 15+, conta Apple Developer (para dispositivo
-físico). O projeto usa Swift Package Manager (não há CocoaPods).
+Pré-requisitos: macOS com Xcode 26 ou mais novo, Node.js 22+ e conta Apple Developer
+(para dispositivo físico e App Store). O projeto usa Swift Package Manager (não há CocoaPods).
 
 ```bash
+npm install
 npm run build
 npx cap sync ios
 npx cap open ios       # abre App.xcodeproj no Xcode
 ```
 
-No Xcode: selecione o target **App**, defina seu Team em *Signing &
-Capabilities* e execute. O plugin local (`AudioLocalNativePlugin.swift`) e o
-`MainViewController` já estão integrados ao target e ao storyboard.
+No Xcode: em *Signing & Capabilities*, defina o mesmo Team nos targets **App** e
+**ShareExtension** e execute o scheme **App**. O `SceneDelegate` cria a janela com o
+`MainViewController`, que registra o plugin local (`AudioLocalNativePlugin.swift`).
 
-### 7.1 Criar o target da Share Extension (uma única vez)
+### 7.1 Share Extension
 
-O código da extensão está pronto em `ios/App/ShareExtension/`, mas o target
-precisa ser criado no Xcode (targets não podem ser adicionados por CLI):
+O target **ShareExtension** já faz parte do projeto e é incorporado ao App. A versão e o
+número de build (*Marketing Version* e *Current Project Version*) precisam ser iguais nos
+dois targets; a App Store recusa o envio se forem diferentes.
 
-1. **File → New → Target… → Share Extension**.
-   - Product Name: `ShareExtension`
-   - Language: Swift · Embed in Application: `App`
-   - Bundle Identifier resultante: `com.lucasdev.audiolocal.ShareExtension`
-   - Não ative "Include UI Extension"/storyboard se oferecido.
-2. Apague os arquivos gerados pelo template (`ShareViewController.swift` e
-   `MainInterface.storyboard`, se criado) **do target novo**.
-3. Arraste para o grupo `ShareExtension` (marcando o target ShareExtension):
-   - `ios/App/ShareExtension/ShareViewController.swift`
-4. Substitua o `Info.plist` do target pelo conteúdo de
-   `ios/App/ShareExtension/Info.plist` (regra de ativação restrita a **um único
-   item de áudio** e `NSExtensionPrincipalClass` apontando para o
-   `ShareViewController` — a extensão não usa storyboard).
-5. Em *Build Settings* do target ShareExtension, defina
-   `iOS Deployment Target = 15.0`.
+### 7.2 App Group (obrigatório para o compartilhamento)
 
-### 7.2 Configurar o App Group (obrigatório para o compartilhamento)
+Os dois targets usam o grupo **`group.com.lucasdev.audiolocal`**, declarado nos arquivos
+`.entitlements`. Com a assinatura automática, o Xcode registra o grupo na sua conta. Se ele
+mostrar um erro, abra *Signing & Capabilities → App Groups* em cada target e marque o grupo.
 
-1. No portal da Apple (ou pelo próprio Xcode), registre o grupo
-   **`group.com.lucasdev.audiolocal`**.
-2. No Xcode, target **App** → *Signing & Capabilities* → **+ Capability →
-   App Groups** → marque `group.com.lucasdev.audiolocal`
-   (o arquivo `App/App.entitlements` já está referenciado no projeto).
-3. Repita no target **ShareExtension**, usando
-   `ios/App/ShareExtension/ShareExtension.entitlements` como referência.
-4. Os dois targets devem usar o **mesmo Team** de assinatura.
-
-Se o App Group não estiver configurado nos dois targets, a extensão exibirá
-"Não foi possível preparar o áudio" — é o sintoma clássico dessa configuração
-ausente.
+Sem o App Group nos dois targets, a extensão mostra "Não foi possível preparar o áudio".
 
 ### 7.3 Como o fluxo de compartilhamento funciona no iOS
 
@@ -272,8 +252,7 @@ a fechamento do app e reinicialização do aparelho.
   e configure `signingConfigs` em `android/app/build.gradle` (ou use
   *Build → Generate Signed App Bundle/APK* no Android Studio). Não versionar a
   keystore nem senhas.
-- **iOS:** assinatura automática pelo Xcode (Team nos dois targets). Para
-  distribuição, crie profiles que incluam o App Group.
+- **iOS:** assinatura automática pelo Xcode (Team nos dois targets).
 
 ## 9. Testar o compartilhamento recebido
 

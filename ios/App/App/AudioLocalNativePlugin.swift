@@ -209,10 +209,10 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
     /// Grava só o trecho pedido em um novo M4A no cache, sem alterar o arquivo de origem.
     @objc func trimAudio(_ call: CAPPluginCall) {
         let relativePath = call.getString("relativePath") ?? ""
-        let source = call.getString("directory") == "data"
+        let candidate = call.getString("directory") == "data"
             ? resolveLibraryFile(relativePath)
             : resolveTempFile(relativePath)
-        guard let source = source, FileManager.default.fileExists(atPath: source.path) else {
+        guard let source = candidate, FileManager.default.fileExists(atPath: source.path) else {
             call.reject("file-not-found")
             return
         }
@@ -310,8 +310,7 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
     private func importPickedFile(_ url: URL, call: CAPPluginCall) {
         let manager = FileManager.default
         let originalName = url.lastPathComponent
-        let ext = resolveAudioExtension(fileName: originalName, mimeType: mimeType(forFileURL: url))
-        guard let ext = ext else {
+        guard let ext = resolveAudioExtension(fileName: originalName, mimeType: mimeType(forFileURL: url)) else {
             try? manager.removeItem(at: url)
             call.reject("invalid-audio")
             return
@@ -322,8 +321,8 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             try? manager.removeItem(at: destination)
             try manager.moveItem(at: url, to: destination)
 
-            let sizeBytes = (try? manager.attributesOfItem(atPath: destination.path)[.size] as? Int64) ?? 0
-            guard let size = sizeBytes, size > 0 else {
+            let attributes = try manager.attributesOfItem(atPath: destination.path)
+            guard let size = attributes[.size] as? Int64, size > 0 else {
                 try? manager.removeItem(at: destination)
                 call.reject("read-failed")
                 return
@@ -464,8 +463,8 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
 
         let manager = FileManager.default
         guard manager.fileExists(atPath: url.path),
-              let size = (try? manager.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? nil,
-              size > 0 else {
+              let attributes = try? manager.attributesOfItem(atPath: url.path),
+              let size = attributes[.size] as? Int64, size > 0 else {
             try? manager.removeItem(at: url)
             return nil
         }

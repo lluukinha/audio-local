@@ -1,0 +1,2 @@
+/* Permissão do microfone */
+"NSMicrophoneUsageDescription" = "AudioLocal uses the microphone only to record the audios you choose to save in your library.";
