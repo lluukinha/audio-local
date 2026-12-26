@@ -1,4 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import {
   IonButtons,
   IonContent,
@@ -13,6 +14,7 @@ import {
 import { AudioError, mensagemDeErro } from '../../core/errors/audio-error';
 import { MENSAGENS } from '../../core/i18n/mensagens';
 import type { RecordingResult } from '../../core/native/audio-local-native.definitions';
+import { AudioPlayerService } from '../../core/services/audio-player.service';
 import { AudioRecorderService } from '../../core/services/audio-recorder.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { FeedbackService } from '../../core/services/feedback.service';
@@ -33,6 +35,9 @@ export class RecorderPanelComponent implements ViewWillLeave {
   private readonly repository = inject(AudioRepositoryService);
   private readonly feedback = inject(FeedbackService);
 
+  readonly ios = Capacitor.getPlatform() === 'ios';
+  private readonly player = inject(AudioPlayerService);
+  private readonly previaKey = 'previa-gravacao';
   readonly recorder = inject(AudioRecorderService);
   readonly msg = MENSAGENS;
 
@@ -55,6 +60,7 @@ export class RecorderPanelComponent implements ViewWillLeave {
   }
 
   ionViewWillLeave(): void {
+    this.pararPrevia();
     // Fechamento sem "Usar gravação" (backdrop, botão voltar): descarta tudo.
     if (this.consumido) {
       return;
@@ -86,11 +92,43 @@ export class RecorderPanelComponent implements ViewWillLeave {
     }
   }
 
+  previaAtiva(): boolean {
+    return this.player.isPlaying(this.previaKey);
+  }
+
+  async alternarPrevia(): Promise<void> {
+    const arquivo = this.resultado();
+    if (!arquivo || this.player.state().status === 'loading') {
+      return;
+    }
+    try {
+      await this.player.toggle({
+        key: this.previaKey,
+        relativePath: arquivo.relativePath,
+        directory: 'cache',
+        mimeType: arquivo.mimeType,
+      });
+    } catch (error) {
+      await this.feedback.error(mensagemDeErro(error, 'PLAYBACK_FAILED'));
+    } finally {
+      if (this.consumido || this.resultado() !== arquivo) {
+        this.pararPrevia();
+      }
+    }
+  }
+
+  private pararPrevia(): void {
+    if (this.ios && this.player.isActive(this.previaKey)) {
+      this.player.stop();
+    }
+  }
+
   async usar(): Promise<void> {
     const resultado = this.resultado();
     if (!resultado) {
       return;
     }
+    this.pararPrevia();
     this.consumido = true;
     await this.modalCtrl.dismiss(resultado, 'use');
   }
@@ -111,8 +149,9 @@ export class RecorderPanelComponent implements ViewWillLeave {
   private async descartarResultado(): Promise<void> {
     const resultado = this.resultado();
     if (resultado) {
-      await this.repository.deleteTempFile(resultado.relativePath);
+      this.pararPrevia();
       this.resultado.set(null);
+      await this.repository.deleteTempFile(resultado.relativePath);
     }
   }
 

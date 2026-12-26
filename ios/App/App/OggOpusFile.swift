@@ -20,12 +20,21 @@ struct OggOpusFile {
     /// Amostras que fazem parte do áudio, depois dos descartes no início e no fim.
     let frameCount: Int
 
-    /// Retorna nil se o conteúdo não for Opus em Ogg ou tiver estrutura inválida.
+    enum ImportError: Error { case invalidStream }
+
+    /// Outros formatos seguem o fluxo normal. Um Opus danificado não deve ser salvo.
     init?(contentsOf url: URL) throws {
-        self.init(data: try Data(contentsOf: url, options: .mappedIfSafe))
+        let data = try Data(contentsOf: url, options: .mappedIfSafe)
+        guard data.starts(with: "OggS".utf8) else { return nil }
+        guard data.count >= Self.pageHeaderSize else { throw ImportError.invalidStream }
+        let body = Self.pageHeaderSize + Int(data[26])
+        guard data.count >= body + 8 else { throw ImportError.invalidStream }
+        guard data[body...].starts(with: "OpusHead".utf8) else { return nil }
+        guard let parsed = Self(data: data) else { throw ImportError.invalidStream }
+        self = parsed
     }
 
-    init?(data: Data) {
+    private init?(data: Data) {
         var header: Data?
         var hasTags = false
         var packets: [Data] = []
@@ -37,6 +46,8 @@ struct OggOpusFile {
         var position = 0
         var endTrim = 0
 
+        var sequence: UInt32 = 0
+        var ended = false
         var page = data.startIndex
         while page + Self.pageHeaderSize <= data.endIndex {
             guard data[page..<page + 4].elementsEqual("OggS".utf8) else {
@@ -45,12 +56,22 @@ struct OggOpusFile {
             let segments = page + Self.pageHeaderSize
             let body = segments + Int(data[segments - 1])
             guard body <= data.endIndex else {
-                break
+                return nil
             }
             let nextPage = data[segments..<body].reduce(body) { $0 + Int($1) }
             guard nextPage <= data.endIndex else {
-                break // Arquivo cortado no meio da última página.
+                return nil
             }
+
+            let flags = data[page + 5]
+            guard !ended, data[page + 4] == 0,
+                  (flags & 2 != 0) == (page == data.startIndex),
+                  Self.littleEndian(data, at: page + 18, count: 4) == UInt64(sequence),
+                  Self.validChecksum(data, page: page, end: nextPage) else {
+                return nil
+            }
+            sequence &+= 1
+            ended = flags & 4 != 0
 
             // Mais de um áudio no mesmo arquivo: não converter, para não perder os demais.
             let pageSerial = Self.littleEndian(data, at: page + 14, count: 4)
@@ -82,6 +103,7 @@ struct OggOpusFile {
                     }
                     header = packet
                 } else if !hasTags {
+                    guard packet.starts(with: "OpusTags".utf8) else { return nil }
                     hasTags = true
                 } else {
                     guard let frames = Self.frames(in: packet) else {
@@ -106,7 +128,7 @@ struct OggOpusFile {
             page = nextPage
         }
 
-        guard let header = header else {
+        guard ended, page == data.endIndex, partial == nil, let header = header else {
             return nil
         }
         let start = header.startIndex
@@ -121,6 +143,24 @@ struct OggOpusFile {
         guard frameCount > 0 else {
             return nil
         }
+    }
+
+    // CRC de página Ogg (RFC 3533), com o próprio campo de verificação zerado.
+    private static let crcTable: [UInt32] = (0..<256).map { byte in
+        var value = UInt32(byte) << 24
+        for _ in 0..<8 {
+            value = (value << 1) ^ (value & 0x80000000 == 0 ? 0 : 0x04c11db7)
+        }
+        return value
+    }
+
+    private static func validChecksum(_ data: Data, page: Int, end: Int) -> Bool {
+        var crc: UInt32 = 0
+        for index in page..<end {
+            let byte: UInt8 = (22...25).contains(index - page) ? 0 : data[index]
+            crc = (crc << 8) ^ crcTable[Int(crc >> 24) ^ Int(byte)]
+        }
+        return UInt64(crc) == littleEndian(data, at: page + 22, count: 4)
     }
 
     private static let pageHeaderSize = 27

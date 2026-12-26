@@ -19,6 +19,7 @@
 		AD0000010000000000000B02 /* AudioLocalNativePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A02 /* AudioLocalNativePlugin.swift */; };
 		AD0000010000000000000B04 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A04 /* SceneDelegate.swift */; };
 		AD0000010000000000000B05 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A05 /* PrivacyInfo.xcprivacy */; };
+		AD0000010000000000000BF5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000AF5 /* PrivacyInfo.xcprivacy */; };
 		AD0000010000000000000B06 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A06 /* InfoPlist.strings */; };
 		AD0000010000000000000B09 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A09 /* ShareViewController.swift */; };
 		AD0000010000000000000B0C /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A0C /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -66,6 +67,7 @@
 		AD0000010000000000000A03 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		AD0000010000000000000A04 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		AD0000010000000000000A05 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AD0000010000000000000AF5 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AD0000010000000000000A07 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		AD0000010000000000000A08 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		AD0000010000000000000A09 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
@@ -141,6 +143,7 @@
 			isa = PBXGroup;
 			children = (
 				AD0000010000000000000A09 /* ShareViewController.swift */,
+				AD0000010000000000000AF5 /* PrivacyInfo.xcprivacy */,
 				AD0000010000000000000A0A /* Info.plist */,
 				AD0000010000000000000A0B /* ShareExtension.entitlements */,
 			);
@@ -252,6 +255,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AD0000010000000000000BF5 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

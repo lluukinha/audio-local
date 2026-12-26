@@ -127,13 +127,23 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
                 if relativePath.isEmpty || relativePath.contains("..") || !manager.fileExists(atPath: fileURL.path) {
                     status = "invalid"
                     result["status"] = status
-                } else if let converted = self.convertOggOpus(fileURL, originalName: originalName) {
-                    // Só aqui, com o manifesto do App Group já removido: a conversão pode levar
-                    // segundos, e outro compartilhamento pode chegar enquanto isso.
-                    self.writeLocalManifest(json.merging(converted) { $1 })
-                    try? manager.removeItem(at: fileURL)
-                    result["file"] = converted
                 } else {
+                    do {
+                        if let converted = try self.convertOggOpus(fileURL, originalName: originalName) {
+                            if self.writeLocalManifest(json.merging(converted) { $1 }) {
+                                try? manager.removeItem(at: fileURL)
+                                result["file"] = converted
+                                call.resolve(result)
+                                return
+                            }
+                            if let path = converted["relativePath"] as? String {
+                                try? manager.removeItem(at: self.cacheDirectory.appendingPathComponent(path))
+                            }
+                        }
+                    } catch {
+                        call.resolve(["status": "invalid", "importId": importId])
+                        return
+                    }
                     var file: [String: Any] = [
                         "relativePath": relativePath,
                         "originalFileName": originalName,
@@ -209,9 +219,14 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         writeLocalManifest(json)
     }
 
-    private func writeLocalManifest(_ json: [String: Any]) {
-        if let serialized = try? JSONSerialization.data(withJSONObject: json) {
-            try? serialized.write(to: localManifestURL, options: .atomic)
+    @discardableResult
+    private func writeLocalManifest(_ json: [String: Any]) -> Bool {
+        do {
+            let serialized = try JSONSerialization.data(withJSONObject: json)
+            try serialized.write(to: localManifestURL, options: .atomic)
+            return true
+        } catch {
+            return false
         }
     }
 
@@ -221,7 +236,7 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
 
     /// Converte Opus em Ogg para M4A e retorna os dados do novo arquivo. Retorna nil, e o
     /// original deve ser usado, quando o arquivo é de outro formato ou a conversão falha.
-    private func convertOggOpus(_ url: URL, originalName: String) -> [String: Any]? {
+    private func convertOggOpus(_ url: URL, originalName: String) throws -> [String: Any]? {
         do {
             guard let converted = try OggOpusConverter.convertToM4A(url) else {
                 return nil
@@ -229,6 +244,8 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             // O app identifica o formato pela extensão do nome.
             let baseName = (originalName as NSString).deletingPathExtension
             return try describeIncomingFile(converted, originalName: "\(baseName).m4a")
+        } catch let error as OggOpusFile.ImportError {
+            throw error
         } catch {
             CAPLog.print("AudioLocalNative: Opus em Ogg mantido sem conversão: \(error)")
             return nil
@@ -388,7 +405,7 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             try? manager.removeItem(at: destination)
             try manager.moveItem(at: url, to: destination)
 
-            if let converted = convertOggOpus(destination, originalName: originalName) {
+            if let converted = try convertOggOpus(destination, originalName: originalName) {
                 try? manager.removeItem(at: destination)
                 call.resolve(["status": "picked", "file": converted])
                 return
@@ -400,6 +417,8 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
                 return
             }
             call.resolve(["status": "picked", "file": file])
+        } catch is OggOpusFile.ImportError {
+            call.reject("invalid-audio")
         } catch {
             CAPLog.print("AudioLocalNative: falha ao importar arquivo escolhido: \(error)")
             call.reject("read-failed")

@@ -30,7 +30,7 @@
     </div>
   } @else {
     <div class="painel">
-      <div class="ondas" [class.gravando]="recorder.status() === 'recording'">
+      <div class="ondas" [class.ios-gravador]="ios" [class.gravando]="recorder.status() === 'recording'">
         <p class="contador">
           @if (resultado(); as r) {
             {{ r.durationMs | duracao }}
@@ -63,6 +63,12 @@
           {{ msg.parar }}
         </button>
       } @else if (resultado()) {
+        @if (ios) {
+          <button type="button" class="btn ouvir" (click)="alternarPrevia()" data-testid="botao-ouvir-gravacao">
+            <ion-icon [name]="previaAtiva() ? 'pause' : 'play'" aria-hidden="true"></ion-icon>
+            {{ previaAtiva() ? msg.pausar : msg.reproduzir }}
+          </button>
+        }
         <button type="button" class="btn principal" (click)="usar()" data-testid="botao-usar-gravacao">
           <ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>
           {{ msg.usarGravacao }}

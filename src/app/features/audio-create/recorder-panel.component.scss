@@ -37,6 +37,29 @@
   }
 }
 
+// No WebKit, centralize o contador e os dois círculos no mesmo retângulo.
+.ios-gravador {
+  &::before,
+  &::after,
+  .contador {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
+
+  .contador {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+}
+
+.ouvir {
+  background: var(--superficie);
+  color: var(--tinta);
+}
+
 .contador {
   position: relative;
   z-index: 1;
