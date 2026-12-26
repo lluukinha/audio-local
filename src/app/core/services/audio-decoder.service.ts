@@ -9,7 +9,7 @@ export interface ArquivoDeAudio {
   directory: AppDirectory;
 }
 
-/** Lê um áudio do aparelho e o converte em amostras, para transcrição e forma de onda. */
+/** Lê um áudio do aparelho e o converte em amostras, para desenhar a forma de onda. */
 @Injectable({ providedIn: 'root' })
 export class AudioDecoderService {
   private readonly fs = inject(FilesystemService);

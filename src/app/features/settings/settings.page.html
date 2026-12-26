@@ -17,6 +17,40 @@
     </ion-toggle>
   </section>
 
+  <section>
+    <h2>{{ msg.listaDeAudios }}</h2>
+    <ion-toggle
+      justify="space-between"
+      [checked]="preferencias.reproduzirAoTocar()"
+      (ionChange)="preferencias.definirReproduzirAoTocar($event.detail.checked)"
+      [helperText]="msg.reproduzirAoTocarDetalhe"
+      data-testid="alternar-reproduzir"
+    >
+      {{ msg.reproduzirAoTocar }}
+    </ion-toggle>
+  </section>
+
+  @if (layout.dividido()) {
+    <section role="radiogroup" [attr.aria-label]="msg.posicaoDaLista" data-testid="posicao-da-lista">
+      <h2>{{ msg.posicaoDaLista }}</h2>
+      <div class="opcoes">
+        @for (lado of lados; track lado) {
+          <label>
+            {{ msg[lado] }}
+            <input
+              type="radio"
+              name="lado"
+              [value]="lado"
+              [checked]="preferencias.ladoDaLista() === lado"
+              (change)="preferencias.definirLadoDaLista(lado)"
+              [attr.data-testid]="'lado-' + lado"
+            />
+          </label>
+        }
+      </div>
+    </section>
+  }
+
   <section role="radiogroup" [attr.aria-label]="msg.idioma">
     <h2>{{ msg.idioma }}</h2>
     <div class="opcoes">

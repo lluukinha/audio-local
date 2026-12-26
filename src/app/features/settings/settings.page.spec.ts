@@ -1,42 +1,75 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 
 import { MENSAGENS } from '../../core/i18n/mensagens';
 import { LanguageService } from '../../core/services/language.service';
+import { LayoutService } from '../../core/services/layout.service';
+import { Lado, PreferencesService } from '../../core/services/preferences.service';
 import { Tema, ThemeService } from '../../core/services/theme.service';
 import { SettingsPage } from './settings.page';
 
 describe('SettingsPage', () => {
   const language = { idioma: signal('pt'), escolher: jasmine.createSpy('escolherIdioma') };
+  const theme = { tema: signal<Tema>('escuro'), escolher: jasmine.createSpy('escolherTema') };
+  const dividido = signal(false);
+  const preferencias = {
+    reproduzirAoTocar: signal(true),
+    ladoDaLista: signal<Lado>('esquerda'),
+    definirReproduzirAoTocar: jasmine.createSpy('definirReproduzirAoTocar'),
+    definirLadoDaLista: jasmine.createSpy('definirLadoDaLista'),
+  };
+  let fixture: ComponentFixture<SettingsPage>;
 
-  it('reflete e altera o tema e o idioma', () => {
-    const tema = signal<Tema>('escuro');
-    const escolher = jasmine.createSpy('escolher');
+  const elemento = <T extends HTMLElement>(id: string): T | null =>
+    fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+  const alternar = (id: string, checked: boolean) =>
+    elemento(id)!.dispatchEvent(new CustomEvent('ionChange', { detail: { checked } }));
+
+  beforeEach(() => {
+    dividido.set(false);
     TestBed.configureTestingModule({
       providers: [
         provideIonicAngular(),
         provideRouter([]),
         { provide: LanguageService, useValue: language },
-        { provide: ThemeService, useValue: { tema, escolher } },
+        { provide: ThemeService, useValue: theme },
+        { provide: LayoutService, useValue: { dividido } },
+        { provide: PreferencesService, useValue: preferencias },
       ],
     });
-    const fixture = TestBed.createComponent(SettingsPage);
+    fixture = TestBed.createComponent(SettingsPage);
     fixture.detectChanges();
+  });
 
-    const interruptor = fixture.nativeElement.querySelector('[data-testid="alternar-tema"]');
-    expect(interruptor.checked).toBeTrue();
-    interruptor.dispatchEvent(new CustomEvent('ionChange', { detail: { checked: false } }));
-    expect(escolher).toHaveBeenCalledOnceWith('claro');
+  it('reflete e altera o tema e o idioma', () => {
+    expect(elemento<HTMLInputElement>('alternar-tema')!.checked).toBeTrue();
+    alternar('alternar-tema', false);
+    expect(theme.escolher).toHaveBeenCalledOnceWith('claro');
 
-    const radio = (valor: string): HTMLInputElement =>
-      fixture.nativeElement.querySelector(`[data-testid="idioma-${valor}"]`);
-    expect(radio('pt').checked).toBeTrue();
-    radio('en').click();
+    expect(elemento<HTMLInputElement>('idioma-pt')!.checked).toBeTrue();
+    elemento('idioma-en')!.click();
     expect(language.escolher).toHaveBeenCalledOnceWith('en');
+  });
 
-    const politica = fixture.nativeElement.querySelector('[data-testid="politica"]');
-    expect(politica.textContent).toContain(MENSAGENS.politicaTexto);
+  it('mostra a política de privacidade', () => {
+    expect(elemento('politica')!.textContent).toContain(MENSAGENS.politicaTexto);
+  });
+
+  it('reflete e altera a reprodução ao tocar', () => {
+    expect(elemento<HTMLInputElement>('alternar-reproduzir')!.checked).toBeTrue();
+    alternar('alternar-reproduzir', false);
+    expect(preferencias.definirReproduzirAoTocar).toHaveBeenCalledOnceWith(false);
+  });
+
+  it('só oferece a posição da lista quando a tela se divide', () => {
+    expect(elemento('posicao-da-lista')).toBeNull();
+
+    dividido.set(true);
+    fixture.detectChanges();
+    expect(elemento<HTMLInputElement>('lado-esquerda')!.checked).toBeTrue();
+    elemento('lado-direita')!.click();
+    expect(preferencias.definirLadoDaLista).toHaveBeenCalledOnceWith('direita');
   });
 });

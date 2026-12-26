@@ -7,13 +7,13 @@ import { provideIonicAngular } from '@ionic/angular/standalone';
 import { MENSAGENS } from '../../core/i18n/mensagens';
 import { AudioItem } from '../../core/models/audio-item.model';
 import { AudioDeleteService } from '../../core/services/audio-delete.service';
-import { AudioExportService } from '../../core/services/audio-export.service';
 import { AudioPlayerService, PlayerState } from '../../core/services/audio-player.service';
 import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { LayoutService } from '../../core/services/layout.service';
+import { Lado, PreferencesService } from '../../core/services/preferences.service';
 import { AudioListPage } from './audio-list.page';
 
 function buildItem(overrides: Partial<AudioItem> = {}): AudioItem {
@@ -46,17 +46,20 @@ describe('AudioListPage', () => {
     stop: jasmine.Spy;
   };
   let shareStub: { share: jasmine.Spy };
-  let exportStub: { saveCopy: jasmine.Spy };
   let renameStub: { promptAndRename: jasmine.Spy };
   let deleteStub: { confirmAndDelete: jasmine.Spy };
   let router: Router;
   const dividido = signal(false);
   const selecionadoId = signal<string | null>(null);
+  const reproduzirAoTocar = signal(true);
+  const ladoDaLista = signal<Lado>('esquerda');
 
   beforeEach(async () => {
     itemsSignal = signal<AudioItem[]>([]);
     dividido.set(false);
     selecionadoId.set(null);
+    reproduzirAoTocar.set(true);
+    ladoDaLista.set('esquerda');
     playerStub = {
       state: signal<PlayerState>({ status: 'idle', key: null, positionMs: 0, durationMs: null }),
       playingKey: null,
@@ -72,7 +75,6 @@ describe('AudioListPage', () => {
     shareStub = { share: jasmine.createSpy('share').and.resolveTo() };
     renameStub = { promptAndRename: jasmine.createSpy('promptAndRename').and.resolveTo(null) };
     deleteStub = { confirmAndDelete: jasmine.createSpy('confirmAndDelete').and.resolveTo(true) };
-    exportStub = { saveCopy: jasmine.createSpy('saveCopy').and.resolveTo('saved') };
 
     await TestBed.configureTestingModule({
       imports: [AudioListPage],
@@ -92,11 +94,11 @@ describe('AudioListPage', () => {
           provide: LayoutService,
           useValue: { dividido, selecionadoId, selecionar: (id: string) => selecionadoId.set(id) },
         },
+        { provide: PreferencesService, useValue: { reproduzirAoTocar, ladoDaLista } },
         { provide: AudioPlayerService, useValue: playerStub },
         { provide: AudioShareService, useValue: shareStub },
         { provide: AudioRenameService, useValue: renameStub },
         { provide: AudioDeleteService, useValue: deleteStub },
-        { provide: AudioExportService, useValue: exportStub },
         {
           provide: FeedbackService,
           useValue: {
@@ -138,10 +140,10 @@ describe('AudioListPage', () => {
     expect(fixture.debugElement.query(By.css('[data-testid="estado-vazio"]'))).toBeNull();
   });
 
-  it('filtra pelo nome e pela transcrição e limpa a busca', () => {
+  it('filtra pelo nome e limpa a busca', () => {
     itemsSignal.set([
       buildItem({ id: 'a', name: 'Vovó' }),
-      buildItem({ id: 'b', name: 'Reunião', transcription: 'A decisão ficou para quinta.' }),
+      buildItem({ id: 'b', name: 'Reunião' }),
     ]);
     fixture.detectChanges();
     const raiz = fixture.nativeElement as HTMLElement;
@@ -156,11 +158,6 @@ describe('AudioListPage', () => {
 
     buscar('vovo');
     expect(linhas()).toEqual(['Vovó']);
-    expect(raiz.querySelector('[data-testid="trecho"]')).toBeNull();
-
-    buscar('decisao');
-    expect(linhas()).toEqual(['Reunião']);
-    expect(raiz.querySelector('[data-testid="trecho"]')?.textContent).toContain('decisão');
 
     buscar('xyz');
     expect(raiz.querySelector('[data-testid="sem-resultados"]')).not.toBeNull();
@@ -175,7 +172,7 @@ describe('AudioListPage', () => {
     itemsSignal.set([item]);
     fixture.detectChanges();
 
-    const botao = fixture.debugElement.query(By.css('[data-testid="botao-reproduzir"]'));
+    const botao = fixture.debugElement.query(By.css('[data-testid="linha-audio"]'));
     expect(botao.nativeElement.getAttribute('aria-label')).toBe(`${MENSAGENS.reproduzir} ${item.name}`);
 
     playerStub.playingKey = 'a';
@@ -195,17 +192,60 @@ describe('AudioListPage', () => {
     expect(tempo.textContent.replace(/\s+/g, ' ').trim()).toBe('0:12 / 1:05');
   });
 
-  it('chama o player ao tocar em Reproduzir', () => {
+  it('tocar na linha reproduz, sem um botão separado', () => {
     const item = buildItem({ id: 'a' });
     itemsSignal.set([item]);
     fixture.detectChanges();
 
     fixture.debugElement
-      .query(By.css('[data-testid="botao-reproduzir"]'))
+      .query(By.css('[data-testid="linha-audio"]'))
       .nativeElement.click();
     expect(playerStub.toggle).toHaveBeenCalledWith(
       jasmine.objectContaining({ key: 'a', directory: 'data' }),
     );
+    expect(fixture.debugElement.query(By.css('[data-testid="botao-reproduzir"]'))).toBeNull();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  describe('sem reproduzir ao tocar', () => {
+    const elemento = (id: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+
+    beforeEach(() => {
+      reproduzirAoTocar.set(false);
+      itemsSignal.set([buildItem({ id: 'a', name: 'Recado' })]);
+      fixture.detectChanges();
+    });
+
+    it('tocar na linha abre os detalhes sem reproduzir', () => {
+      const linha = elemento('linha-audio');
+      expect(linha.getAttribute('aria-label')).toContain(MENSAGENS.verDetalhes);
+      linha.click();
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/audios', 'a']);
+      expect(playerStub.toggle).not.toHaveBeenCalled();
+    });
+
+    it('com a tela dividida, tocar na linha mostra os detalhes ao lado sem reproduzir', () => {
+      dividido.set(true);
+      fixture.detectChanges();
+      elemento('linha-audio').click();
+      expect(selecionadoId()).toBe('a');
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(playerStub.toggle).not.toHaveBeenCalled();
+    });
+
+    it('o botão antes do menu reproduz e pausa sem sair da lista', () => {
+      const botao = elemento('botao-reproduzir');
+      expect(botao.nextElementSibling).toBe(elemento('botao-opcoes'));
+      expect(botao.getAttribute('aria-label')).toBe(`${MENSAGENS.reproduzir} Recado`);
+      botao.click();
+      expect(playerStub.toggle).toHaveBeenCalledOnceWith(jasmine.objectContaining({ key: 'a' }));
+      expect(router.navigate).not.toHaveBeenCalled();
+
+      playerStub.playingKey = 'a';
+      fixture.detectChanges();
+      expect(botao.getAttribute('aria-label')).toBe(`${MENSAGENS.pausar} Recado`);
+    });
   });
 
   function escolherNoMenu(opcao: Parameters<AudioListPage['escolher']>[0], item: AudioItem): void {
@@ -232,8 +272,6 @@ describe('AudioListPage', () => {
     expect(renameStub.promptAndRename).toHaveBeenCalledOnceWith(item);
     escolherNoMenu('compartilhar', item);
     expect(shareStub.share).toHaveBeenCalledOnceWith(item);
-    escolherNoMenu('salvar-copia', item);
-    expect(exportStub.saveCopy).toHaveBeenCalledOnceWith(item);
     escolherNoMenu('excluir', item);
     expect(deleteStub.confirmAndDelete).toHaveBeenCalledOnceWith(item);
   });
@@ -288,7 +326,7 @@ describe('AudioListPage', () => {
     });
 
     it('tocar na linha reproduz e mostra os detalhes ao lado, sem trocar de tela', async () => {
-      fixture.nativeElement.querySelectorAll('[data-testid="botao-reproduzir"]')[1].click();
+      fixture.nativeElement.querySelectorAll('[data-testid="linha-audio"]')[1].click();
       await atualizar();
       expect(playerStub.toggle).toHaveBeenCalledOnceWith(jasmine.objectContaining({ key: 'b' }));
       expect(painel()?.querySelector('[data-testid="nome-audio"]')?.textContent).toBe('Segundo');
@@ -313,6 +351,15 @@ describe('AudioListPage', () => {
       selecionadoId.set('b');
       await atualizar();
       expect(barra()).not.toBeNull();
+    });
+
+    it('a lista fica do lado escolhido nas configurações', () => {
+      const lista = fixture.nativeElement.querySelector('.painel') as HTMLElement;
+      const esquerda = (el: Element) => el.getBoundingClientRect().left;
+      expect(esquerda(lista)).toBeLessThan(esquerda(painel()!));
+      ladoDaLista.set('direita');
+      fixture.detectChanges();
+      expect(esquerda(lista)).toBeGreaterThan(esquerda(painel()!));
     });
 
     it('volta ao aviso quando o áudio mostrado é excluído', async () => {

@@ -18,14 +18,12 @@ import { mensagemDeErro } from '../../core/errors/audio-error';
 import { MENSAGENS } from '../../core/i18n/mensagens';
 import { AttachedAudio, AudioItem } from '../../core/models/audio-item.model';
 import { AudioDeleteService } from '../../core/services/audio-delete.service';
-import { AudioExportService } from '../../core/services/audio-export.service';
 import { AudioPlayerService } from '../../core/services/audio-player.service';
 import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { LayoutService } from '../../core/services/layout.service';
-import { TranscriptionService } from '../../core/services/transcription.service';
 import { AudioCropService } from '../../shared/audio-crop/audio-crop.service';
 import { AudioDatePipe } from '../../shared/pipes/audio-date.pipe';
 import { DuracaoPipe } from '../../shared/pipes/duration.pipe';
@@ -59,8 +57,6 @@ export class AudioDetailPage implements OnInit, ViewWillEnter, ViewWillLeave {
   private readonly shareService = inject(AudioShareService);
   private readonly deleteService = inject(AudioDeleteService);
   private readonly renameService = inject(AudioRenameService);
-  private readonly exportService = inject(AudioExportService);
-  private readonly transcriptionService = inject(TranscriptionService);
   private readonly crop = inject(AudioCropService);
   private readonly feedback = inject(FeedbackService);
   private readonly route = inject(ActivatedRoute);
@@ -75,7 +71,7 @@ export class AudioDetailPage implements OnInit, ViewWillEnter, ViewWillLeave {
   readonly origemLabel = origemLabel;
 
   private readonly aberto = signal<AudioItem | null>(null);
-  /** Versão atual na biblioteca, para refletir um novo nome ou uma transcrição concluída. */
+  /** Versão atual na biblioteca, para refletir um novo nome. */
   readonly item = computed<AudioItem | null>(() => {
     const aberto = this.aberto();
     return this.repository.items().find((item) => item.id === aberto?.id) ?? aberto;
@@ -83,13 +79,7 @@ export class AudioDetailPage implements OnInit, ViewWillEnter, ViewWillLeave {
   private readonly visivel = signal(false);
   readonly carregando = signal(true);
   readonly naoEncontrado = signal(false);
-  readonly exportando = signal(false);
   readonly excluindo = signal(false);
-
-  readonly transcrevendo = computed(() => {
-    const andamento = this.transcriptionService.andamento();
-    return andamento?.id === this.item()?.id ? andamento : null;
-  });
 
   readonly posicaoMs = computed(() => {
     const estado = this.player.state();
@@ -187,35 +177,6 @@ export class AudioDetailPage implements OnInit, ViewWillEnter, ViewWillLeave {
     }
   }
 
-  async transcrever(): Promise<void> {
-    const item = this.item();
-    if (!item) {
-      return;
-    }
-    try {
-      await this.transcriptionService.transcrever(item);
-    } catch (error) {
-      await this.feedback.error(mensagemDeErro(error, 'TRANSCRIPTION_FAILED'));
-    }
-  }
-
-  porcentagem(fracao: number): string {
-    return `${Math.round(fracao * 100)}%`;
-  }
-
-  cancelarTranscricao(): void {
-    this.transcriptionService.cancelar();
-  }
-
-  async copiarTranscricao(texto: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(texto);
-      await this.feedback.success(MENSAGENS.textoCopiado);
-    } catch {
-      await this.feedback.error(MENSAGENS.copiarFalhou);
-    }
-  }
-
   /** Corta o áudio e pergunta se o trecho substitui o original ou vira um novo áudio. */
   async cortar(): Promise<void> {
     const item = this.item();
@@ -236,9 +197,7 @@ export class AudioDetailPage implements OnInit, ViewWillEnter, ViewWillLeave {
       confirmar: async (intervalo) => {
         const destino = await this.feedback.choose({
           header: MENSAGENS.salvarCorteTitulo,
-          message: item.transcription
-            ? `${MENSAGENS.salvarCorteTexto} ${MENSAGENS.salvarCorteTranscricao}`
-            : MENSAGENS.salvarCorteTexto,
+          message: MENSAGENS.salvarCorteTexto,
           options: [
             { id: 'copia', text: MENSAGENS.salvarComoCopia },
             { id: 'substituir', text: MENSAGENS.substituirOriginal, destructive: true },
@@ -293,24 +252,6 @@ export class AudioDetailPage implements OnInit, ViewWillEnter, ViewWillLeave {
       await this.feedback.error(mensagemDeErro(error, 'DELETE_FAILED'));
     } finally {
       this.excluindo.set(false);
-    }
-  }
-
-  async salvarCopia(): Promise<void> {
-    const item = this.item();
-    if (!item || this.exportando()) {
-      return;
-    }
-    this.exportando.set(true);
-    try {
-      const resultado = await this.exportService.saveCopy(item);
-      if (resultado === 'saved') {
-        await this.feedback.success(MENSAGENS.copiaSalva);
-      }
-    } catch (error) {
-      await this.feedback.error(mensagemDeErro(error, 'EXPORT_FAILED'));
-    } finally {
-      this.exportando.set(false);
     }
   }
 

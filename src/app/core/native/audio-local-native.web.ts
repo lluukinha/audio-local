@@ -16,8 +16,6 @@ import type {
   PendingImportResult,
   PickAudioResult,
   RecordingResult,
-  SaveCopyOptions,
-  SaveCopyResult,
   TempAudioFile,
   TrimAudioOptions,
 } from './audio-local-native.definitions';
@@ -162,30 +160,6 @@ export class AudioLocalNativeWeb extends WebPlugin implements AudioLocalNativePl
       sizeBytes: wav.size,
       durationMs: Math.round(((end - start) / audio.sampleRate) * 1000),
     };
-  }
-
-  async saveCopy(options: SaveCopyOptions): Promise<SaveCopyResult> {
-    const read = await Filesystem.readFile({
-      path: options.relativePath,
-      directory: Directory.Data,
-    });
-    const blob =
-      read.data instanceof Blob
-        ? read.data
-        : this.base64ToBlob(read.data, options.mimeType);
-    const url = URL.createObjectURL(blob);
-    try {
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = options.suggestedName;
-      anchor.style.display = 'none';
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-    } finally {
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    }
-    return { status: 'saved' };
   }
 
   async getFreeDiskSpace(): Promise<FreeDiskSpaceResult> {

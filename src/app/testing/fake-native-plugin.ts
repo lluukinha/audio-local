@@ -33,7 +33,6 @@ export function createFakeNativePlugin(
         sizeBytes: 10,
         durationMs: endMs - startMs,
       }),
-    saveCopy: () => Promise.resolve({ status: 'saved' as const }),
     getFreeDiskSpace: () => Promise.resolve({ freeBytes: Number.MAX_SAFE_INTEGER }),
     openAppSettings: () => Promise.resolve(),
     checkPermissions: () => Promise.resolve({ microphone: 'granted' as const }),

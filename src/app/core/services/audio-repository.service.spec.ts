@@ -225,7 +225,7 @@ describe('AudioRepositoryService', () => {
   });
 
   describe('troca do arquivo (corte)', () => {
-    const item = buildStoredItem({ transcription: 'Texto antigo' });
+    const item = buildStoredItem();
     const trecho = buildAttached({
       tempRelativePath: 'incoming/trecho.m4a',
       originalFileName: 'mensagem.m4a',
@@ -240,7 +240,7 @@ describe('AudioRepositoryService', () => {
       fake.seed('cache', trecho.tempRelativePath, 'trecho');
     });
 
-    it('mantém nome, data e origem, troca o arquivo e descarta a transcrição', async () => {
+    it('mantém nome, data e origem e troca o arquivo', async () => {
       const novo = await repository.replaceAudioFile(item.id, trecho);
 
       expect(novo).toEqual({
@@ -287,48 +287,6 @@ describe('AudioRepositoryService', () => {
         expect(reiniciado.items()).toEqual([item]);
       });
     }
-  });
-
-  describe('transcrição', () => {
-    const item = buildStoredItem();
-
-    beforeEach(() => {
-      fake.seed('data', INDEX_PATH, JSON.stringify({ schemaVersion: 1, items: [item] }));
-      fake.seed('data', item.relativePath, 'x');
-    });
-
-    it('persiste o texto e o mantém ao renomear', async () => {
-      await repository.saveTranscription(item.id, 'Oi, vó.');
-      await repository.renameAudio(item.id, 'Novo nome');
-
-      const reiniciado = novaInstancia();
-      await reiniciado.init();
-      expect(reiniciado.items()).toEqual([
-        { ...item, name: 'Novo nome', transcription: 'Oi, vó.' },
-      ]);
-    });
-
-    it('espera outra gravação do índice terminar, sem perder nenhuma das duas', async () => {
-      await repository.init();
-      await Promise.all([
-        repository.renameAudio(item.id, 'Novo nome'),
-        repository.saveTranscription(item.id, 'Oi, vó.'),
-      ]);
-      expect(repository.getById(item.id)).toEqual({
-        ...item,
-        name: 'Novo nome',
-        transcription: 'Oi, vó.',
-      });
-    });
-
-    it('avisa quando a gravação falha e mantém o item como estava', async () => {
-      fake.failOn('writeTextFile', INDEX_TMP_PATH);
-      await expectAsync(repository.saveTranscription(item.id, 'Oi')).toBeRejectedWithError(
-        AudioError,
-        MENSAGENS.transcreverFalhou,
-      );
-      expect(repository.getById(item.id)).toEqual(item);
-    });
   });
 
   describe('exclusão', () => {

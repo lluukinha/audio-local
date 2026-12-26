@@ -56,6 +56,12 @@ describe('parseAudioLibraryIndex', () => {
     expect(parseAudioLibraryIndex(origemInvalida)).toBeNull();
   });
 
+  it('aceita índices de versões que ainda gravavam a transcrição', () => {
+    const antigo = { ...buildItem(), transcription: 'Oi, vó.' };
+    const raw = JSON.stringify({ schemaVersion: 1, items: [antigo] });
+    expect(parseAudioLibraryIndex(raw)?.items.length).toBe(1);
+  });
+
   it('aceita item sem duração (campo opcional)', () => {
     const item = buildItem();
     delete item.durationMs;

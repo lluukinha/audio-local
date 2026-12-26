@@ -68,6 +68,3 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
-
-# Modelo e runtime da transcrição (npm run transcricao:preparar)
-/src/assets/transcricao/

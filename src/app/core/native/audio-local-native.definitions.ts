@@ -50,17 +50,6 @@ export interface TrimAudioOptions {
   endMs: number;
 }
 
-export interface SaveCopyOptions {
-  /** Caminho relativo ao diretório de dados privado (Directory.Data). */
-  relativePath: string;
-  suggestedName: string;
-  mimeType: string;
-}
-
-export interface SaveCopyResult {
-  status: 'saved' | 'canceled';
-}
-
 export interface FreeDiskSpaceResult {
   freeBytes: number;
 }
@@ -84,9 +73,6 @@ export interface AudioLocalNativePlugin {
 
   /** Grava o trecho em um novo arquivo no cache; a origem não é alterada. */
   trimAudio(options: TrimAudioOptions): Promise<RecordingResult>;
-
-  /** Exporta uma cópia via seletor de destino do sistema (SAF / UIDocumentPicker). */
-  saveCopy(options: SaveCopyOptions): Promise<SaveCopyResult>;
 
   getFreeDiskSpace(): Promise<FreeDiskSpaceResult>;
   openAppSettings(): Promise<void>;

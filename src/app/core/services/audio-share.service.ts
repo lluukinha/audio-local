@@ -4,7 +4,6 @@ import { Share } from '@capacitor/share';
 
 import { AudioError } from '../errors/audio-error';
 import { AudioItem } from '../models/audio-item.model';
-import { AUDIO_LOCAL_NATIVE } from '../native/audio-local-native';
 import { sanitizeExportFileName } from '../../shared/utils/file-name.utils';
 import { FilesystemService } from './filesystem.service';
 
@@ -16,7 +15,6 @@ import { FilesystemService } from './filesystem.service';
 @Injectable({ providedIn: 'root' })
 export class AudioShareService {
   private readonly fs = inject(FilesystemService);
-  private readonly native = inject(AUDIO_LOCAL_NATIVE);
 
   async share(item: AudioItem): Promise<void> {
     const exists = await this.fs.exists(item.relativePath, 'data');
@@ -25,12 +23,7 @@ export class AudioShareService {
     }
 
     if (Capacitor.getPlatform() === 'web') {
-      // No navegador (modo de demonstração) baixa uma cópia do arquivo.
-      await this.native.saveCopy({
-        relativePath: item.relativePath,
-        suggestedName: `${sanitizeExportFileName(item.name)}.${item.extension}`,
-        mimeType: item.mimeType,
-      });
+      await this.baixarNoNavegador(item);
       return;
     }
 
@@ -43,6 +36,15 @@ export class AudioShareService {
       }
       throw new AudioError('SHARE_FAILED', error);
     }
+  }
+
+  /** No navegador (modo de demonstração), baixa o arquivo em vez de compartilhar. */
+  private async baixarNoNavegador(item: AudioItem): Promise<void> {
+    const base64 = await this.fs.readFileAsBase64(item.relativePath, 'data');
+    const link = document.createElement('a');
+    link.href = `data:${item.mimeType};base64,${base64}`;
+    link.download = `${sanitizeExportFileName(item.name)}.${item.extension}`;
+    link.click();
   }
 
   private isCancelation(error: unknown): boolean {

@@ -185,7 +185,6 @@ export class AudioRepositoryService {
     this.savingInProgress = true;
     try {
       const replaced = await this.withStoredFile(attached, async (_uuid, stored) => {
-        // A transcrição era do áudio anterior, então não acompanha o novo arquivo.
         const item: AudioItem = {
           id,
           name: previous.name,
@@ -203,20 +202,6 @@ export class AudioRepositoryService {
     } finally {
       this.savingInProgress = false;
     }
-  }
-
-  /** Grava (ou substitui) o texto transcrito de um áudio. */
-  async saveTranscription(id: string, transcription: string): Promise<AudioItem> {
-    await this.init();
-    // Espera em vez de falhar: a transcrição pode ter levado minutos.
-    while (this.savingInProgress) {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    const item = this.getById(id);
-    if (!item) {
-      throw new AudioError('AUDIO_NOT_FOUND');
-    }
-    return this.updateItem({ ...item, transcription }, 'TRANSCRIPTION_FAILED');
   }
 
   /** Remove temporários abandonados de cache/incoming e cache/recordings. */

@@ -55,20 +55,6 @@
       </button>
       <button
         type="button"
-        class="btn"
-        (click)="salvarCopia()"
-        [disabled]="exportando()"
-        data-testid="botao-salvar-copia"
-      >
-        @if (exportando()) {
-          <ion-spinner name="dots" aria-hidden="true"></ion-spinner>
-        } @else {
-          <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
-        }
-        {{ msg.salvarCopia }}
-      </button>
-      <button
-        type="button"
         class="btn perigo"
         (click)="excluir()"
         [disabled]="excluindo()"
@@ -78,56 +64,6 @@
         {{ msg.excluir }}
       </button>
     </div>
-
-    <section class="transcricao" [attr.aria-busy]="transcrevendo() !== null">
-      <h2>{{ msg.transcricao }}</h2>
-      @if (transcrevendo(); as andamento) {
-        <p class="situacao" role="status">
-          {{ msg.transcrevendo }}
-          @if (andamento.fracao > 0) {
-            <span aria-hidden="true">{{ porcentagem(andamento.fracao) }}</span>
-          }
-        </p>
-        <div class="progresso" [class.preparando]="andamento.fracao === 0" aria-hidden="true">
-          <span [style.width.%]="andamento.fracao * 100"></span>
-        </div>
-        @if (andamento.texto) {
-          <p class="texto" data-testid="transcricao-parcial">{{ andamento.texto }}</p>
-        }
-        <button
-          type="button"
-          class="btn"
-          (click)="cancelarTranscricao()"
-          data-testid="botao-cancelar-transcricao"
-        >
-          <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
-          {{ msg.cancelar }}
-        </button>
-      } @else if (audio.transcription) {
-        <p class="texto" data-testid="transcricao">{{ audio.transcription }}</p>
-        <div class="acoes">
-          <button
-            type="button"
-            class="btn"
-            (click)="copiarTranscricao(audio.transcription)"
-            data-testid="botao-copiar-transcricao"
-          >
-            <ion-icon name="copy-outline" aria-hidden="true"></ion-icon>
-            {{ msg.copiarTexto }}
-          </button>
-          <button type="button" class="btn" (click)="transcrever()" data-testid="botao-transcrever">
-            <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
-            {{ msg.transcreverDeNovo }}
-          </button>
-        </div>
-      } @else {
-        <p class="aviso">{{ msg.transcricaoAviso }}</p>
-        <button type="button" class="btn" (click)="transcrever()" data-testid="botao-transcrever">
-          <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
-          {{ msg.transcrever }}
-        </button>
-      }
-    </section>
 
     <dl>
       <div>

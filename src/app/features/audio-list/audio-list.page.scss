@@ -13,24 +13,26 @@
 }
 
 .detalhes {
-  border-inline-start: 1px solid var(--linha);
+  border: 0 solid var(--linha);
+  border-inline-start-width: 1px;
 
   .estado {
     margin: auto;
   }
 }
 
+/* Só a posição muda: a lista continua primeiro na ordem de leitura. */
+.lista-a-direita {
+  flex-direction: row-reverse;
+
+  .detalhes {
+    border-inline-width: 0 1px;
+  }
+}
+
 .contagem {
   margin: -8px 8px 14px;
   color: var(--tinta-suave);
-}
-
-.trecho {
-  grid-row: 3;
-  grid-column: 1 / -1;
-  font-size: 0.92rem;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
 }
 
 .audio {
@@ -121,6 +123,15 @@
   color: var(--tinta-suave);
   background: none;
   cursor: pointer;
+}
+
+.tocar {
+  margin-inline: 4px 0;
+  color: var(--tinta);
+
+  .ativo & {
+    color: var(--marca-texto);
+  }
 }
 
 .tocador {

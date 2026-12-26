@@ -13,7 +13,6 @@ import UniformTypeIdentifiers
  *  - Seletor de arquivos restrito a áudio (UIDocumentPicker);
  *  - Gravação pelo microfone em M4A/AAC (AVAudioRecorder), com tratamento
  *    de interrupções do sistema (chamadas, Siri);
- *  - "Salvar cópia" via UIDocumentPicker em modo de exportação;
  *  - Espaço livre em disco e abertura dos Ajustes do aplicativo.
  */
 @objc(AudioLocalNativePlugin)
@@ -28,7 +27,6 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         CAPPluginMethod(name: "stopRecording", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "discardRecording", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "trimAudio", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "saveCopy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getFreeDiskSpace", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openAppSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "checkPermissions", returnType: CAPPluginReturnPromise),
@@ -47,12 +45,6 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
 
     private let ioQueue = DispatchQueue(label: "com.lucasdev.audiolocal.io")
 
-    private enum PickerMode {
-        case pickAudio
-        case saveCopy
-    }
-
-    private var pickerMode: PickerMode = .pickAudio
     private var pendingPickerCall: CAPPluginCall?
 
     private var audioRecorder: AVAudioRecorder?
@@ -205,51 +197,15 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.audio], asCopy: true)
             picker.allowsMultipleSelection = false
             picker.delegate = self
-            self.pickerMode = .pickAudio
             self.pendingPickerCall = call
             viewController.present(picker, animated: true)
         }
     }
 
     // ------------------------------------------------------------------
-    // Salvar cópia (exportação)
+    // Corte
     // ------------------------------------------------------------------
 
-    @objc func saveCopy(_ call: CAPPluginCall) {
-        guard let relativePath = call.getString("relativePath"),
-              let sourceURL = resolveLibraryFile(relativePath) else {
-            call.reject("file-not-found")
-            return
-        }
-        let suggestedName = call.getString("suggestedName") ?? "audio"
-
-        ioQueue.async {
-            // Copia para um arquivo temporário com o nome sugerido, para que o
-            // seletor mostre e salve com o nome amigável, preservando o original.
-            let tempDir = FileManager.default.temporaryDirectory
-            let tempURL = tempDir.appendingPathComponent(suggestedName)
-            try? FileManager.default.removeItem(at: tempURL)
-            do {
-                try FileManager.default.copyItem(at: sourceURL, to: tempURL)
-            } catch {
-                call.reject("export-failed")
-                return
-            }
-            DispatchQueue.main.async {
-                guard let viewController = self.bridge?.viewController else {
-                    call.reject("export-failed")
-                    return
-                }
-                let picker = UIDocumentPickerViewController(forExporting: [tempURL], asCopy: true)
-                picker.delegate = self
-                self.pickerMode = .saveCopy
-                self.pendingPickerCall = call
-                viewController.present(picker, animated: true)
-            }
-        }
-    }
-
-    /// Resolve um arquivo dentro de audio-library/files, bloqueando path traversal.
     /// Grava só o trecho pedido em um novo M4A no cache, sem alterar o arquivo de origem.
     @objc func trimAudio(_ call: CAPPluginCall) {
         let relativePath = call.getString("relativePath") ?? ""
@@ -309,6 +265,7 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         return nil
     }
 
+    /// Resolve um arquivo dentro de audio-library/files, bloqueando path traversal.
     private func resolveLibraryFile(_ relativePath: String) -> URL? {
         if relativePath.isEmpty || relativePath.contains("..") || relativePath.hasPrefix("/") {
             return nil
@@ -333,17 +290,12 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         }
         pendingPickerCall = nil
 
-        switch pickerMode {
-        case .saveCopy:
-            call.resolve(["status": "saved"])
-        case .pickAudio:
-            guard let url = urls.first else {
-                call.resolve(["status": "canceled"])
-                return
-            }
-            ioQueue.async {
-                self.importPickedFile(url, call: call)
-            }
+        guard let url = urls.first else {
+            call.resolve(["status": "canceled"])
+            return
+        }
+        ioQueue.async {
+            self.importPickedFile(url, call: call)
         }
     }
 

@@ -4,14 +4,17 @@ Biblioteca pessoal de áudios, 100% offline, para Android e iOS.
 
 Grave pelo microfone, selecione arquivos do dispositivo ou receba áudios
 compartilhados por outros aplicativos (WhatsApp, Telegram, gerenciadores de
-arquivos), salve com um nome, reproduza, compartilhe e exporte cópias — tudo
+arquivos), salve com um nome, reproduza e compartilhe — tudo
 armazenado no sandbox privado do aplicativo, sem backend, sem conta, sem
 internet e sem coleta de dados.
 
 - **Identificador:** `com.lucasdev.audiolocal`
 - **Rotas:** `/audios` (lista) · `/audios/novo` (cadastro) · `/audios/:id` (detalhes) · `/configuracoes`
 - **Dobráveis abertos e tablets:** lista e detalhes lado a lado (`LayoutService`, os dois
-  lados da tela com 600 px ou mais); nesse caso `/audios/:id` abre em `/audios`
+  lados da tela com 600 px ou mais); nesse caso `/audios/:id` abre em `/audios`. O lado da
+  lista é escolhido em Configurações
+- **Tocar em um áudio da lista** reproduz ou, se o usuário preferir, abre os detalhes; nesse
+  caso a linha ganha um botão de reproduzir (`PreferencesService`, em `localStorage`)
 - **Especificação completa:** [`docs/ESPECIFICACAO.md`](docs/ESPECIFICACAO.md)
 - **Checklist de testes manuais:** [`docs/TESTES-MANUAIS.md`](docs/TESTES-MANUAIS.md)
 
@@ -35,8 +38,7 @@ internet e sem coleta de dados.
 
 1. **Plugin Capacitor local (`AudioLocalNative`)** — Nenhum plugin oficial cobre
    ao mesmo tempo: recebimento de compartilhamento, gravação nativa em M4A/AAC,
-   seletor restrito a áudio com cópia por streaming e exportação via seletor de
-   destino do sistema. Em vez de somar 4 dependências de terceiros, o projeto
+   corte e seletor restrito a áudio com cópia por streaming. Em vez de somar 4 dependências de terceiros, o projeto
    traz um plugin local em Kotlin e Swift, registrado dentro do próprio app
    (sem pacote npm separado), com fallback web apenas para desenvolvimento da
    interface no navegador. Contrato TypeScript em
@@ -73,24 +75,15 @@ internet e sem coleta de dados.
 6. **Segurança** — o nome digitado nunca define caminho físico
    (`storedFileName` = UUID); caminhos relativos são validados contra path
    traversal em TS e no nativo; o FileProvider Android expõe somente
-   `audio-library/files/`; nomes de exportação são sanitizados; a permissão
+   `audio-library/files/`; a permissão
    `INTERNET` foi removida do Android e a única permissão solicitada é a do
    microfone, em tempo de execução, ao iniciar uma gravação.
 
-7. **Transcrição no aparelho** — o `TranscriptionService` decodifica o áudio para
-   mono em 16 kHz e o entrega a um Web Worker, que roda o Whisper Base sem rede.
-   O áudio é cortado nas pausas, em trechos de até 30 s; o idioma é detectado no
-   primeiro trecho com fala; trechos de silêncio, música ou ruído são ignorados.
-   O texto fica no campo `transcription` do índice. Uma transcrição por vez, de
-   áudios de até 1 hora. O modelo e o runtime (cerca de 95 MB) ficam em
-   `src/assets/transcricao/`, fora do git, e vão dentro do app.
-
-8. **Corte** — o mesmo painel atende o cadastro e os detalhes; o corte em si é nativo
+7. **Corte** — o mesmo painel atende o cadastro e os detalhes; o corte em si é nativo
    (`trimAudio`) e sempre gera um M4A/AAC novo no cache, sem tocar na origem. No
    cadastro, o áudio inteiro é mantido até salvar, para refazer o corte. Nos detalhes,
    o usuário escolhe entre um novo áudio e substituir o original; ao substituir, o
-   arquivo antigo só é apagado depois que o índice aponta para o novo, e a
-   transcrição, que era do áudio inteiro, é removida.
+   arquivo antigo só é apagado depois que o índice aponta para o novo.
 
 ### Estrutura de armazenamento
 
@@ -125,9 +118,8 @@ pendente). Datas são armazenadas em UTC ISO 8601 e exibidas no fuso local em
 | `@capacitor/app` | 8.1.x | Ciclo de vida (voltar ao primeiro plano → verificar importação pendente; segundo plano → pausar/parar). |
 | `@capacitor/haptics` | 8.0.x | Feedback tátil nas ações principais. |
 | `@capacitor/keyboard`, `@capacitor/status-bar` | 8.x | Instalados pelo template Ionic; comportamento padrão de teclado/status bar. |
-| `@huggingface/transformers` | 4.3.2 | Transcrição no aparelho com o Whisper Base (ONNX/WebAssembly), dentro de um Web Worker. |
 | `androidx.media3:media3-transformer` | 1.8.0 | Corte de áudio no Android (no iOS, `AVAssetExportSession`). |
-| Plugin local `AudioLocalNative` | (no app) | Compartilhamento recebido, gravação M4A/AAC, corte, seletor de áudio, salvar cópia, espaço livre, abrir configurações. Sem dependência de terceiros. |
+| Plugin local `AudioLocalNative` | (no app) | Compartilhamento recebido, gravação M4A/AAC, corte, seletor de áudio, espaço livre, abrir configurações. Sem dependência de terceiros. |
 
 Sem Cordova, sem analytics, sem fontes/ícones remotos (Ionicons registrados
 localmente via `addIcons`).
@@ -143,10 +135,9 @@ src/app/
     errors/          audio-error.ts
     i18n/            mensagens.{pt,en}.ts (textos por idioma) + mensagens.ts (idioma atual)
     native/          audio-local-native.{definitions,web}.ts + registro/token
-    transcription/   worker do Whisper, corte do áudio em trechos e mensagens
-    services/        transcription, audio-repository, audio-player, audio-recorder,
+    services/        audio-repository, audio-player, audio-recorder, preferences,
                      audio-file-picker, incoming-share, audio-share,
-                     audio-export, feedback, filesystem (wrapper)
+                     feedback, filesystem (wrapper)
   features/
     audio-list/      /audios
     audio-create/    /audios/novo (+ recorder-panel modal + guard de saída)
@@ -182,12 +173,6 @@ O projeto foi criado com `ionic start` (template blank, `--type=angular-standalo
 e `npx cap add android` / `npx cap add ios` — os projetos nativos já estão no
 repositório; os comandos acima bastam após clonar.
 
-`npm start` e `npm run build` preparam antes os arquivos da transcrição: na primeira
-vez baixam o modelo (cerca de 80 MB, com versão e SHA-256 fixos) e copiam o runtime
-do `node_modules`. Ao usar `ng serve` ou `ng build` direto, rode antes
-`npm run transcricao:preparar`; sem esses arquivos o app funciona, mas "Transcrever"
-mostra um erro.
-
 ## 5. Execução web (apenas interface)
 
 ```bash
@@ -195,9 +180,9 @@ npm start              # http://localhost:4200
 ```
 
 No navegador o plugin nativo usa um fallback (MediaRecorder do navegador,
-`<input type="file">`, download como "salvar cópia") e o armazenamento usa o
+`<input type="file">`, download no lugar de compartilhar) e o armazenamento usa o
 shim IndexedDB do Filesystem — serve **somente para desenvolver e demonstrar a
-interface**. Os fluxos reais de compartilhamento, gravação M4A e exportação
+interface**. Os fluxos reais de compartilhamento e gravação M4A
 existem apenas nas plataformas nativas.
 
 ## 6. Execução no Android
@@ -315,15 +300,14 @@ npm test                                        # modo watch (Chrome)
 npx ng test --watch=false --browsers=ChromeHeadless   # execução única
 ```
 
-189 testes (unitários + componentes) cobrem: validação de nome, sanitização de
+192 testes (unitários + componentes) cobrem: validação de nome, sanitização de
 exportação, UUID/nome interno, ordenação por data, leitura/escrita do índice,
 recuperação por backup, rollback do salvamento, detecção de arquivo ausente,
 reconciliação, normalização de importações, deduplicação de eventos, estado do
 player, reprodução única, estados da lista, validação do cadastro, botão salvar
 desabilitado, alternância Reproduzir/Pausar, navegação, ID
 inexistente, renomeação,
-exclusão, corte, busca, tema claro/escuro, idioma e transcrição (com um worker simulado; o modelo
-real só é exercitado no app).
+exclusão, corte, busca, tema claro/escuro, idioma e preferências da lista.
 
 ## 11. Geração de builds
 
@@ -355,14 +339,10 @@ Antes de qualquer build nativo, rode `npm run build && npx cap sync`.
   é WAV, só para demonstração.
 - **Formatos**: não há transcodificação na importação. Se o codec não for suportado pelo
   dispositivo, o app informa "Este formato de áudio não pode ser reproduzido
-  neste dispositivo." e mantém compartilhar/salvar cópia disponíveis.
+  neste dispositivo." e mantém "Compartilhar" disponível.
 - **Web é apenas demonstração da interface** — o shim IndexedDB do Filesystem é
   usado no navegador; nas plataformas nativas nenhum binário vai para
   localStorage/IndexedDB nem para o JSON (sem base64).
-- **Transcrição**: o WebView só permite uma thread de WebAssembly, então o tempo
-  depende do processador do aparelho. O texto pode conter erros, principalmente em
-  nomes próprios, ruído e fala sobreposta. Trocas de idioma no mesmo áudio não são
-  detectadas.
 - **Espaço em disco**: a checagem prévia usa margem de 1 MB e, além dela, toda
   falha de escrita é tratada com rollback e mensagem "Não há espaço suficiente
   para salvar o áudio."

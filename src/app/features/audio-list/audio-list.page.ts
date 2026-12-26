@@ -16,20 +16,20 @@ import { mensagemDeErro } from '../../core/errors/audio-error';
 import { MensagemChave, MENSAGENS } from '../../core/i18n/mensagens';
 import { AudioItem } from '../../core/models/audio-item.model';
 import { AudioDeleteService } from '../../core/services/audio-delete.service';
-import { AudioExportService } from '../../core/services/audio-export.service';
 import { AudioPlayerService } from '../../core/services/audio-player.service';
 import { AudioRenameService } from '../../core/services/audio-rename.service';
 import { AudioRepositoryService } from '../../core/services/audio-repository.service';
 import { AudioShareService } from '../../core/services/audio-share.service';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { LayoutService } from '../../core/services/layout.service';
+import { PreferencesService } from '../../core/services/preferences.service';
 import { BottomNavComponent } from '../../shared/components/bottom-nav.component';
 import { AudioDatePipe } from '../../shared/pipes/audio-date.pipe';
 import { DuracaoPipe } from '../../shared/pipes/duration.pipe';
 import { buscarAudios } from '../../shared/utils/audio-search';
 import { AudioDetailPage } from '../audio-detail/audio-detail.page';
 
-type OpcaoId = 'detalhes' | 'renomear' | 'compartilhar' | 'salvar-copia' | 'excluir';
+type OpcaoId = 'detalhes' | 'renomear' | 'compartilhar' | 'excluir';
 
 @Component({
   selector: 'app-audio-list',
@@ -55,10 +55,10 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
   private readonly shareService = inject(AudioShareService);
   private readonly deleteService = inject(AudioDeleteService);
   private readonly renameService = inject(AudioRenameService);
-  private readonly exportService = inject(AudioExportService);
   private readonly feedback = inject(FeedbackService);
   private readonly router = inject(Router);
   private readonly layout = inject(LayoutService);
+  readonly preferencias = inject(PreferencesService);
 
   readonly msg = MENSAGENS;
   readonly itens = this.repository.items;
@@ -66,14 +66,12 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
   readonly resultados = computed(() => buscarAudios(this.itens(), this.busca()));
   readonly erroCarregamento = this.repository.loadError;
   readonly carregando = signal(true);
-  readonly exportandoId = signal<string | null>(null);
   readonly excluindoId = signal<string | null>(null);
 
   readonly opcoes: readonly { id: OpcaoId; rotulo: MensagemChave }[] = [
     { id: 'detalhes', rotulo: 'verDetalhes' },
     { id: 'renomear', rotulo: 'renomear' },
     { id: 'compartilhar', rotulo: 'compartilhar' },
-    { id: 'salvar-copia', rotulo: 'salvarCopia' },
     { id: 'excluir', rotulo: 'excluir' },
   ];
   readonly menuItem = signal<AudioItem | null>(null);
@@ -85,7 +83,7 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
     return this.itens().find((item) => item.id === key) ?? null;
   });
 
-  /** Lista à esquerda e detalhes à direita, em dobráveis abertos. */
+  /** Lista e detalhes lado a lado, em dobráveis abertos. */
   readonly dividido = computed(() => this.layout.dividido() && this.itens().length > 0);
   readonly selecionado = computed(() => {
     const id = this.layout.selecionadoId();
@@ -134,6 +132,14 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
     return total > 0 ? Math.min(100, (positionMs / total) * 100) : 0;
   }
 
+  rotuloReproduzir(item: AudioItem): string {
+    return `${this.estaReproduzindo(item) ? MENSAGENS.pausar : MENSAGENS.reproduzir} ${item.name}`;
+  }
+
+  rotuloDetalhes(item: AudioItem): string {
+    return `${MENSAGENS.verDetalhes} ${MENSAGENS.de} ${item.name}`;
+  }
+
   abrirMenu(item: AudioItem, event: Event): void {
     this.menuEvento.set(event);
     this.menuItem.set(item);
@@ -163,9 +169,6 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
       case 'compartilhar':
         void this.compartilhar(escolha.item);
         break;
-      case 'salvar-copia':
-        void this.salvarCopia(escolha.item);
-        break;
       case 'excluir':
         void this.excluir(escolha.item);
         break;
@@ -190,8 +193,15 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
     campo.focus();
   }
 
-  /** Tocar na linha reproduz e, com a tela dividida, também mostra os detalhes ao lado. */
+  /**
+   * Tocar na linha reproduz e, com a tela dividida, também mostra os detalhes ao lado.
+   * Se o usuário preferir, só abre os detalhes.
+   */
   async tocarLinha(item: AudioItem): Promise<void> {
+    if (!this.preferencias.reproduzirAoTocar()) {
+      this.abrirDetalhes(item);
+      return;
+    }
     this.layout.selecionar(item.id);
     await this.reproduzir(item);
   }
@@ -244,23 +254,6 @@ export class AudioListPage implements ViewWillEnter, ViewWillLeave {
       await this.feedback.error(mensagemDeErro(error, 'DELETE_FAILED'));
     } finally {
       this.excluindoId.set(null);
-    }
-  }
-
-  async salvarCopia(item: AudioItem): Promise<void> {
-    if (this.exportandoId() !== null) {
-      return;
-    }
-    this.exportandoId.set(item.id);
-    try {
-      const resultado = await this.exportService.saveCopy(item);
-      if (resultado === 'saved') {
-        await this.feedback.success(MENSAGENS.copiaSalva);
-      }
-    } catch (error) {
-      await this.feedback.error(mensagemDeErro(error, 'EXPORT_FAILED'));
-    } finally {
-      this.exportandoId.set(null);
     }
   }
 }

@@ -1,4 +1,4 @@
-<div class="paineis">
+<div class="paineis" [class.lista-a-direita]="preferencias.ladoDaLista() === 'direita'">
   <div class="painel">
     <ion-header class="ion-no-border">
       <ion-toolbar>
@@ -67,8 +67,7 @@
         </div>
       } @else {
         <div role="list" [attr.aria-label]="msg.listaDeAudios">
-          @for (resultado of resultados(); track resultado.item.id) {
-            @let item = resultado.item;
+          @for (item of resultados(); track item.id) {
             <div role="listitem" class="audio" [class.ativo]="estaAtivo(item)" [class.selecionado]="selecionado()?.id === item.id" data-testid="item-audio">
               @if (estaAtivo(item)) {
                 <span class="preenchimento" aria-hidden="true" [style.width.%]="progresso(item)"></span>
@@ -78,15 +77,12 @@
                 class="linha"
                 (click)="tocarLinha(item)"
                 [attr.aria-current]="selecionado()?.id === item.id ? 'true' : null"
-                [attr.aria-label]="(estaReproduzindo(item) ? msg.pausar : msg.reproduzir) + ' ' + item.name"
+                [attr.aria-label]="preferencias.reproduzirAoTocar() ? rotuloReproduzir(item) : rotuloDetalhes(item)"
                 [attr.aria-description]="item.durationMs | duracao"
-                data-testid="botao-reproduzir"
+                data-testid="linha-audio"
               >
                 <span class="nome">{{ item.name }}</span>
                 <span class="data">{{ item.addedAt | audioDate }}</span>
-                @if (resultado.trecho) {
-                  <span class="trecho" data-testid="trecho">{{ resultado.trecho }}</span>
-                }
                 <span class="tempo" data-testid="tempo">
                   @if (estaAtivo(item)) {
                     {{ posicaoMs() | duracao }} /
@@ -94,6 +90,17 @@
                   {{ item.durationMs | duracao }}
                 </span>
               </button>
+              @if (!preferencias.reproduzirAoTocar()) {
+                <button
+                  type="button"
+                  class="opcoes tocar"
+                  (click)="reproduzir(item)"
+                  [attr.aria-label]="rotuloReproduzir(item)"
+                  data-testid="botao-reproduzir"
+                >
+                  <ion-icon [name]="estaReproduzindo(item) ? 'pause' : 'play'" aria-hidden="true"></ion-icon>
+                </button>
+              }
               <button
                 type="button"
                 class="opcoes"
@@ -133,7 +140,7 @@
         type="button"
         class="linha"
         (click)="abrirDetalhes(item)"
-        [attr.aria-label]="msg.verDetalhes + ' ' + msg.de + ' ' + item.name"
+        [attr.aria-label]="rotuloDetalhes(item)"
         data-testid="tocador-detalhes"
       >
         <span class="nome">{{ item.name }}</span>
@@ -144,7 +151,7 @@
         type="button"
         class="opcoes"
         (click)="reproduzir(item)"
-        [attr.aria-label]="(estaReproduzindo(item) ? msg.pausar : msg.reproduzir) + ' ' + item.name"
+        [attr.aria-label]="rotuloReproduzir(item)"
         data-testid="tocador-alternar"
       >
         <ion-icon [name]="estaReproduzindo(item) ? 'pause' : 'play'" aria-hidden="true"></ion-icon>

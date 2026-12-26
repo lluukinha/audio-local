@@ -32,63 +32,14 @@ h1 {
 
 .acoes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  /* Duas colunas, ou uma quando a fonte do sistema é grande. */
+  grid-template-columns: repeat(auto-fit, minmax(max(8.5rem, 34%), 1fr));
   gap: 10px;
   margin: 12px 0 28px;
 
   .btn {
     padding: 12px 10px;
     font-size: 1rem;
-  }
-
-  .perigo {
-    grid-column: 1 / -1;
-  }
-}
-
-.transcricao {
-  margin-bottom: 28px;
-
-  h2 {
-    margin: 0 0 10px;
-    font-size: 1.2rem;
-    font-weight: 700;
-  }
-
-  p {
-    margin: 0 0 14px;
-  }
-
-  .aviso,
-  .situacao {
-    color: var(--tinta-suave);
-  }
-
-  .texto {
-    line-height: 1.55;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-    user-select: text;
-  }
-
-  .progresso {
-    margin-bottom: 14px;
-  }
-
-  .acoes {
-    margin: 0;
-  }
-}
-
-/* Pulsa o fundo, e não o preenchimento, para a barra não recuar no primeiro avanço. */
-.progresso.preparando {
-  background: var(--marca);
-  animation: pulsar 1.2s ease-in-out infinite alternate;
-}
-
-@keyframes pulsar {
-  from {
-    opacity: 0.25;
   }
 }
 

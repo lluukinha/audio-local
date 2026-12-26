@@ -39,7 +39,6 @@ import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.UUID
 import java.util.concurrent.ExecutorService
@@ -56,7 +55,6 @@ import org.json.JSONObject
  *  - Seletor de arquivos restrito a áudio (ACTION_OPEN_DOCUMENT);
  *  - Gravação pelo microfone em M4A/AAC (MediaRecorder);
  *  - Corte de um trecho para um novo M4A/AAC (Media3 Transformer);
- *  - "Salvar cópia" via Storage Access Framework (ACTION_CREATE_DOCUMENT);
  *  - Espaço livre em disco e abertura das configurações do app.
  *
  * Todos os caminhos expostos ao JavaScript são relativos ao cache privado
@@ -541,59 +539,9 @@ class AudioLocalNativePlugin : Plugin() {
     }
 
     // ------------------------------------------------------------------
-    // Salvar cópia (Storage Access Framework)
+    // Corte
     // ------------------------------------------------------------------
 
-    @PluginMethod
-    fun saveCopy(call: PluginCall) {
-        val relativePath = call.getString("relativePath")
-        val suggestedName = call.getString("suggestedName") ?: "audio"
-        val mimeType = call.getString("mimeType") ?: "audio/*"
-        val source = resolveLibraryFile(relativePath)
-        if (source == null || !source.exists()) {
-            call.reject("file-not-found")
-            return
-        }
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = mimeType
-            putExtra(Intent.EXTRA_TITLE, suggestedName)
-        }
-        startActivityForResult(call, intent, "saveCopyResult")
-    }
-
-    @ActivityCallback
-    private fun saveCopyResult(call: PluginCall, result: ActivityResult) {
-        val target = result.data?.data
-        if (result.resultCode != Activity.RESULT_OK || target == null) {
-            call.resolve(JSObject().put("status", "canceled"))
-            return
-        }
-        val source = resolveLibraryFile(call.getString("relativePath"))
-        if (source == null || !source.exists()) {
-            call.reject("file-not-found")
-            return
-        }
-        executor.execute {
-            try {
-                context.contentResolver.openOutputStream(target).use { output ->
-                    if (output == null) {
-                        call.reject("export-failed")
-                        return@execute
-                    }
-                    FileInputStream(source).use { input ->
-                        input.copyTo(output, COPY_BUFFER_BYTES)
-                    }
-                }
-                call.resolve(JSObject().put("status", "saved"))
-            } catch (e: Exception) {
-                Log.e(TAG, "Falha ao salvar cópia", e)
-                call.reject(if (hasNoSpace(e)) "no space" else "export-failed")
-            }
-        }
-    }
-
-    /** Resolve um arquivo dentro de audio-library/files, bloqueando path traversal. */
     /**
      * Grava só o trecho pedido em um novo M4A no cache. O arquivo de origem nunca é
      * alterado; quem decide substituí-lo é a camada TypeScript.
@@ -731,6 +679,7 @@ class AudioLocalNativePlugin : Plugin() {
         return if (allowed.any { it == file.parentFile }) file else null
     }
 
+    /** Resolve um arquivo dentro de audio-library/files, bloqueando path traversal. */
     private fun resolveLibraryFile(relativePath: String?): File? {
         if (relativePath.isNullOrEmpty() || relativePath.contains("..") || relativePath.startsWith("/")) {
             return null
