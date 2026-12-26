@@ -1,3 +1,4 @@
+import UserNotifications
 import AVFoundation
 import Capacitor
 import Foundation
@@ -20,6 +21,7 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
     public let identifier = "AudioLocalNativePlugin"
     public let jsName = "AudioLocalNative"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "setShareLanguage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getPendingImport", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumePendingImport", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickAudioFile", returnType: CAPPluginReturnPromise),
@@ -42,6 +44,19 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         "mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac",
         "webm", "amr", "3gp", "caf", "aiff", "aif", "wma", "mp4"
     ]
+
+    @objc func setShareLanguage(_ call: CAPPluginCall) {
+        guard let defaults = UserDefaults(suiteName: Self.appGroupId) else {
+            call.reject("App Group unavailable")
+            return
+        }
+        if let language = call.getString("language"), language == "pt" || language == "en" {
+            defaults.set(language, forKey: "shareLanguage")
+        } else {
+            defaults.removeObject(forKey: "shareLanguage")
+        }
+        call.resolve()
+    }
 
     private let ioQueue = DispatchQueue(label: "com.lucasdev.audiolocal.io")
 
@@ -150,6 +165,10 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             return
         }
         defer { try? manager.removeItem(at: groupManifest) }
+        let center = UNUserNotificationCenter.current()
+        let ids = ["audiolocal.pending-import"]
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
 
         guard let data = try? Data(contentsOf: groupManifest),
               var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {

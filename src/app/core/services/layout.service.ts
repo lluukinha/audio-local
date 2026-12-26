@@ -1,11 +1,12 @@
 import { Injectable, signal } from '@angular/core';
 
 /**
- * Dobrável aberto (ou tablet): os dois lados da tela têm pelo menos 600 px, o que exclui a
- * tela externa e celulares comuns deitados. Usa o tamanho do aparelho, e não o da janela,
- * para o teclado não desfazer a divisão; `min-width` cobre a janela em multitarefa.
+ * Ao abrir um dobrável, a janela pode crescer sem que o WebView atualize as dimensões
+ * do aparelho. Em telas grandes, mantenha a divisão quando o teclado reduzir a altura.
+ * A largura disponível deve sempre comportar os dois painéis.
  */
 export const TELA_DIVIDIDA =
+  '(min-width: 600px) and (min-height: 600px), ' +
   '(min-width: 600px) and (min-device-width: 600px) and (min-device-height: 600px)';
 
 /** Diz se a lista e os detalhes cabem lado a lado e qual áudio aparece nos detalhes. */

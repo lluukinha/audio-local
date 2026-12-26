@@ -1,3 +1,4 @@
+import UserNotifications
 import AVFoundation
 import UIKit
 import UniformTypeIdentifiers
@@ -29,19 +30,30 @@ class ShareViewController: UIViewController {
     private let activityIndicator = UIActivityIndicatorView(style: .large)
     private let doneButton = UIButton(type: .system)
 
+    private var started = false
+    private var finished = false
+
     override func viewDidLoad() {
         super.viewDidLoad()
         buildLayout()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // Arquivos pequenos podem terminar antes do fim da apresentação da extensão.
+        guard !started else { return }
+        started = true
         processSharedItem()
     }
 
     // ------------------------------------------------------------------
-    // Interface (simples, legível, em português)
+    // Interface
     // ------------------------------------------------------------------
 
-    /// Português em aparelhos em português; inglês nos demais (mesma regra do app).
+    /// Usa a escolha do AudioLocal ou, por padrão, o idioma do aparelho.
     private static func texto(_ pt: String, _ en: String) -> String {
-        let idioma = Locale.preferredLanguages.first?.lowercased() ?? ""
+        let idioma = UserDefaults(suiteName: appGroupId)?.string(forKey: "shareLanguage")
+            ?? Locale.preferredLanguages.first?.lowercased() ?? ""
         return idioma == "pt" || idioma.hasPrefix("pt-") ? pt : en
     }
 
@@ -92,7 +104,9 @@ class ShareViewController: UIViewController {
     }
 
     @objc private func finish() {
-        extensionContext?.completeRequest(returningItems: nil)
+        guard !finished, let context = extensionContext else { return }
+        finished = true
+        context.completeRequest(returningItems: nil)
     }
 
     // ------------------------------------------------------------------
@@ -176,22 +190,64 @@ class ShareViewController: UIViewController {
             } else {
                 manifest["durationMs"] = NSNull()
             }
-            writeManifest(manifest)
-            showResult(Self.texto("Áudio preparado! Abra o AudioLocal para revisar o nome e salvar.", "Audio ready! Open AudioLocal to check the name and save it."))
+            guard writeManifest(manifest) else {
+                try? manager.removeItem(at: destination)
+                showResult(Self.texto("Não foi possível preparar o áudio.", "The audio couldn't be prepared."))
+                return
+            }
+            notifyImportReady()
         } catch {
             writeManifest(["importId": importId, "status": "invalid"])
             showResult(Self.texto("Não foi possível preparar o áudio.", "The audio couldn't be prepared."))
         }
     }
 
-    private func writeManifest(_ manifest: [String: Any]) {
+    private func notifyImportReady() {
+        let fallback = Self.texto(
+            "Áudio preparado! Abra o AudioLocal para revisar o nome e salvar.",
+            "Audio ready! Open AudioLocal to check the name and save it."
+        )
+        // O arquivo já está pronto. Mesmo sem resposta do iOS, o usuário pode sair.
+        showResult(fallback)
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { settings in
+            guard settings.authorizationStatus == .authorized,
+                  settings.alertSetting == .enabled else {
+                return
+            }
+
+            let content = UNMutableNotificationContent()
+            content.title = "AudioLocal"
+            content.body = Self.texto(
+                "Áudio recebido! Toque para renomear e salvar.",
+                "Audio received! Tap to rename and save."
+            )
+            // Há apenas um manifesto pendente. Um toque abre o app, que já verifica
+            // o manifesto ao iniciar e ao voltar ao primeiro plano.
+            // Dê tempo ao app de origem para dispensar a extensão antes do toque.
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)
+            let request = UNNotificationRequest(
+                identifier: "audiolocal.pending-import", content: content, trigger: trigger
+            )
+            center.add(request) { error in
+                guard error == nil else { return }
+                DispatchQueue.main.async { self.finish() }
+            }
+        }
+    }
+
+    @discardableResult
+    private func writeManifest(_ manifest: [String: Any]) -> Bool {
         guard let container = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupId) else {
-            return
+            return false
         }
-        let manifestURL = container.appendingPathComponent(Self.manifestName)
-        if let data = try? JSONSerialization.data(withJSONObject: manifest) {
-            try? data.write(to: manifestURL, options: .atomic)
+        do {
+            let data = try JSONSerialization.data(withJSONObject: manifest)
+            try data.write(to: container.appendingPathComponent(Self.manifestName), options: .atomic)
+            return true
+        } catch {
+            return false
         }
     }
 

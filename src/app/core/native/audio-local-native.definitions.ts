@@ -59,6 +59,9 @@ export interface MicrophonePermissionStatus {
 }
 
 export interface AudioLocalNativePlugin {
+  /** iOS: sem escolha explícita, a extensão acompanha o idioma do aparelho. */
+  setShareLanguage?(options: { language: 'pt' | 'en' | null }): Promise<void>;
+
   /** Consulta importação pendente vinda de compartilhamento externo. */
   getPendingImport(): Promise<PendingImportResult>;
   /** Marca a importação como processada, evitando processamento duplicado. */

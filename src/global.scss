@@ -39,6 +39,15 @@ h2 {
   letter-spacing: -0.04em;
 }
 
+/* No iPhone Duo a barra de status fica à direita. Desconte apenas a parte
+ * assimétrica para preservar as margens normais do iPhone em paisagem.
+ * A barra de ferramentas do Ionic já aplica o restante automaticamente. */
+html.plt-ios ion-app > ion-router-outlet {
+  --recuo-lateral: max(0px, env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px));
+  width: calc(100% - var(--recuo-lateral));
+  --ion-safe-area-right: calc(env(safe-area-inset-right, 0px) - var(--recuo-lateral));
+}
+
 ion-content {
   --padding-start: 20px;
   --padding-end: 20px;

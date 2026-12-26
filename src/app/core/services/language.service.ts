@@ -1,5 +1,8 @@
 import { Injectable } from '@angular/core';
 
+import { Capacitor } from '@capacitor/core';
+
+import { AudioLocalNative } from '../native/audio-local-native';
 import { definirIdioma, Idioma, idioma } from '../i18n/mensagens';
 
 export const IDIOMA_STORAGE_KEY = 'idioma';
@@ -14,10 +17,10 @@ export class LanguageService {
 
   /** Chamado uma vez na inicialização do aplicativo. */
   init(): void {
-    this.aplicar(this.escolhido() ?? idiomaDoAparelho(navigator.language));
+    this.aplicar(this.escolhido());
     window.addEventListener('languagechange', () => {
       if (this.escolhido() === null) {
-        this.aplicar(idiomaDoAparelho(navigator.language));
+        this.aplicar(null);
       }
     });
   }
@@ -31,7 +34,13 @@ export class LanguageService {
     this.aplicar(novo);
   }
 
-  private aplicar(novo: Idioma): void {
+  private aplicar(preferencia: Idioma | null): void {
+    const novo = preferencia ?? idiomaDoAparelho(navigator.language);
+    if (Capacitor.getPlatform() === 'ios') {
+      void AudioLocalNative.setShareLanguage?.({ language: preferencia }).catch((erro) =>
+        console.warn('Não foi possível atualizar o idioma da extensão.', erro),
+      );
+    }
     definirIdioma(novo);
     document.documentElement.lang = novo === 'pt' ? 'pt-BR' : 'en';
   }
