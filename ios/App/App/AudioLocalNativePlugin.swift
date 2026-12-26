@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
  *  - Detectar importações pendentes preparadas pela Share Extension no
  *    container do App Group e movê-las para o cache privado do app;
  *  - Seletor de arquivos restrito a áudio (UIDocumentPicker);
+ *  - Conversão de Opus em Ogg (mensagens de voz do WhatsApp) para M4A na entrada;
  *  - Gravação pelo microfone em M4A/AAC (AVAudioRecorder), com tratamento
  *    de interrupções do sistema (chamadas, Siri);
  *  - Espaço livre em disco e abertura dos Ajustes do aplicativo.
@@ -122,13 +123,20 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             if status == "ready" {
                 let relativePath = (json["relativePath"] as? String) ?? ""
                 let fileURL = self.cacheDirectory.appendingPathComponent(relativePath)
+                let originalName = (json["originalFileName"] as? String) ?? "audio"
                 if relativePath.isEmpty || relativePath.contains("..") || !manager.fileExists(atPath: fileURL.path) {
                     status = "invalid"
                     result["status"] = status
+                } else if let converted = self.convertOggOpus(fileURL, originalName: originalName) {
+                    // Só aqui, com o manifesto do App Group já removido: a conversão pode levar
+                    // segundos, e outro compartilhamento pode chegar enquanto isso.
+                    self.writeLocalManifest(json.merging(converted) { $1 })
+                    try? manager.removeItem(at: fileURL)
+                    result["file"] = converted
                 } else {
                     var file: [String: Any] = [
                         "relativePath": relativePath,
-                        "originalFileName": (json["originalFileName"] as? String) ?? "audio",
+                        "originalFileName": originalName,
                         "mimeType": (json["mimeType"] as? String) ?? "audio/*",
                         "extension": (json["extension"] as? String) ?? "",
                         "sizeBytes": (json["sizeBytes"] as? Int64) ?? Int64((json["sizeBytes"] as? Int) ?? 0)
@@ -198,9 +206,47 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             json["relativePath"] = "\(Self.incomingDirName)/\(destination.lastPathComponent)"
         }
 
+        writeLocalManifest(json)
+    }
+
+    private func writeLocalManifest(_ json: [String: Any]) {
         if let serialized = try? JSONSerialization.data(withJSONObject: json) {
             try? serialized.write(to: localManifestURL, options: .atomic)
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Conversão na entrada
+    // ------------------------------------------------------------------
+
+    /// Converte Opus em Ogg para M4A e retorna os dados do novo arquivo. Retorna nil, e o
+    /// original deve ser usado, quando o arquivo é de outro formato ou a conversão falha.
+    private func convertOggOpus(_ url: URL, originalName: String) -> [String: Any]? {
+        do {
+            guard let converted = try OggOpusConverter.convertToM4A(url) else {
+                return nil
+            }
+            // O app identifica o formato pela extensão do nome.
+            let baseName = (originalName as NSString).deletingPathExtension
+            return try describeIncomingFile(converted, originalName: "\(baseName).m4a")
+        } catch {
+            CAPLog.print("AudioLocalNative: Opus em Ogg mantido sem conversão: \(error)")
+            return nil
+        }
+    }
+
+    /// Dados enviados ao app sobre um arquivo em cache/incoming.
+    private func describeIncomingFile(_ url: URL, originalName: String) throws -> [String: Any] {
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+        let ext = url.pathExtension
+        return [
+            "relativePath": "\(Self.incomingDirName)/\(url.lastPathComponent)",
+            "originalFileName": originalName,
+            "mimeType": mimeType(forExtension: ext),
+            "extension": ext,
+            "sizeBytes": (attributes[.size] as? Int64) ?? 0,
+            "durationMs": probeDurationMs(url) ?? NSNull()
+        ]
     }
 
     // ------------------------------------------------------------------
@@ -213,7 +259,9 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
                 call.reject("read-failed")
                 return
             }
-            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.audio], asCopy: true)
+            // Ogg e Opus entram pela extensão: nem todo iOS os reconhece como áudio.
+            let types = [UTType.audio] + ["opus", "ogg", "oga"].compactMap { UTType(filenameExtension: $0) }
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
             picker.allowsMultipleSelection = false
             picker.delegate = self
             self.pendingPickerCall = call
@@ -340,24 +388,16 @@ public class AudioLocalNativePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             try? manager.removeItem(at: destination)
             try manager.moveItem(at: url, to: destination)
 
-            let attributes = try manager.attributesOfItem(atPath: destination.path)
-            guard let size = attributes[.size] as? Int64, size > 0 else {
+            if let converted = convertOggOpus(destination, originalName: originalName) {
+                try? manager.removeItem(at: destination)
+                call.resolve(["status": "picked", "file": converted])
+                return
+            }
+            let file = try describeIncomingFile(destination, originalName: originalName)
+            guard let size = file["sizeBytes"] as? Int64, size > 0 else {
                 try? manager.removeItem(at: destination)
                 call.reject("read-failed")
                 return
-            }
-
-            var file: [String: Any] = [
-                "relativePath": "\(Self.incomingDirName)/\(destination.lastPathComponent)",
-                "originalFileName": originalName,
-                "mimeType": mimeType(forExtension: ext),
-                "extension": ext,
-                "sizeBytes": size
-            ]
-            if let duration = probeDurationMs(destination) {
-                file["durationMs"] = duration
-            } else {
-                file["durationMs"] = NSNull()
             }
             call.resolve(["status": "picked", "file": file])
         } catch {

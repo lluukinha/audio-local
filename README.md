@@ -314,9 +314,12 @@ Antes de qualquer build nativo, rode `npm run build && npx cap sync`.
   requisito proíbe gravação/reprodução em segundo plano: ao perder o foco o app
   finaliza a gravação preservando o trecho parcial e pausa a reprodução.
 - **Corte**: a precisão é de cerca de 0,05 s (0,25 s em AMR). No iOS, formatos que o
-  sistema não lê, como Opus em OGG, não podem ser cortados. No navegador o resultado
+  sistema não lê, como Vorbis em OGG, não podem ser cortados. No navegador o resultado
   é WAV, só para demonstração.
-- **Formatos**: não há transcodificação na importação. Se o codec não for suportado pelo
+- **Opus em OGG no iOS** (mensagens de voz do WhatsApp): o sistema decodifica Opus, mas não
+  abre o OGG. O áudio é convertido para M4A ao entrar no app (`OggOpusFile.swift` e
+  `OggOpusConverter.swift`), com uma nova compressão. Se a conversão falhar, o original é mantido.
+- **Formatos**: fora esse caso, não há transcodificação na importação. Se o codec não for suportado pelo
   dispositivo, o app informa "Este formato de áudio não pode ser reproduzido
   neste dispositivo." e mantém "Compartilhar" disponível.
 - **Web é apenas demonstração da interface** — o shim IndexedDB do Filesystem é

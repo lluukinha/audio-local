@@ -22,6 +22,8 @@
 		AD0000010000000000000B06 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A06 /* InfoPlist.strings */; };
 		AD0000010000000000000B09 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A09 /* ShareViewController.swift */; };
 		AD0000010000000000000B0C /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A0C /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AD0000010000000000000B0E /* OggOpusFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A0E /* OggOpusFile.swift */; };
+		AD0000010000000000000B0F /* OggOpusConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000010000000000000A0F /* OggOpusConverter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,6 +72,8 @@
 		AD0000010000000000000A0A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AD0000010000000000000A0B /* ShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShareExtension.entitlements; sourceTree = "<group>"; };
 		AD0000010000000000000A0C /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AD0000010000000000000A0E /* OggOpusFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OggOpusFile.swift; sourceTree = "<group>"; };
+		AD0000010000000000000A0F /* OggOpusConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OggOpusConverter.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -118,6 +122,8 @@
 				AD0000010000000000000A04 /* SceneDelegate.swift */,
 				AD0000010000000000000A01 /* MainViewController.swift */,
 				AD0000010000000000000A02 /* AudioLocalNativePlugin.swift */,
+				AD0000010000000000000A0E /* OggOpusFile.swift */,
+				AD0000010000000000000A0F /* OggOpusConverter.swift */,
 				AD0000010000000000000A03 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -260,6 +266,8 @@
 				AD0000010000000000000B04 /* SceneDelegate.swift in Sources */,
 				AD0000010000000000000B01 /* MainViewController.swift in Sources */,
 				AD0000010000000000000B02 /* AudioLocalNativePlugin.swift in Sources */,
+				AD0000010000000000000B0E /* OggOpusFile.swift in Sources */,
+				AD0000010000000000000B0F /* OggOpusConverter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -77,6 +77,9 @@ Marque cada item ao concluir.
 
 ## Verificações complementares
 
+- [ ] iOS: uma mensagem de voz do WhatsApp entra pelo menu Compartilhar e também pelo seletor de
+  arquivos (salve-a antes em Arquivos). Depois de salva, ela toca inteira, com a voz normal e a
+  duração certa, mostra a forma de onda, pode ser cortada e é compartilhada como .m4a.
 - [ ] Sair do cadastro com alterações pede confirmação; "Descartar" limpa os
   temporários (confira `cache/incoming` e `cache/recordings` em build de debug).
 - [ ] Duplo toque rápido em "Salvar áudio" cria apenas um registro.
